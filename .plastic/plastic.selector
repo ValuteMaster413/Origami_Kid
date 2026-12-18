@@ -1,0 +1,4 @@
+repository "Origami_Kid 2026-12-18_20-48-56/Origami_Kid@5773962073222@cloud"
+  path "/"
+    br "/main"
+    co "/main"
