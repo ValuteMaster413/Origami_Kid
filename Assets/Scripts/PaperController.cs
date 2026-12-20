@@ -19,13 +19,23 @@ public sealed class PaperController : MonoBehaviour
     private GUIStyle hintStyle;
 
     private PaperRenderer paperRenderer;
+    private PaperAudioController paperAudio;
+    private PaperModel audioDisplayed;
     private PaperModel model,preview;
     private readonly Stack<PaperModel> history=new Stack<PaperModel>();
     private List<Vector4> marks=new List<Vector4>();
     private readonly Stack<List<Vector4>> markHistory=new Stack<List<Vector4>>();
     private readonly Stack<LastFold> lastHistory=new Stack<LastFold>();
     private LastFold latest;
-    private bool editingLast,lastMoved;
+    private bool editingLast,lastMoved,lastClickHeld;
+    private bool foldBlocked;
+    private float foldBlockedUntil;
+    internal bool FoldBlocked=>foldBlocked&&(InstructionBusy||Time.unscaledTime<foldBlockedUntil);
+    private void SetFoldBlocked(bool value)
+    {
+        if(value){foldBlockedUntil=Time.unscaledTime+1.6f;if(!foldBlocked&&paperAudio)paperAudio.Play(PaperAudioController.Cue.Blocked);}
+        foldBlocked=value;
+    }
     private Vector2 lastStart;
     private float lastValidAngle,lastRequest;
     private PaperSnapSolver snapper;
@@ -45,11 +55,12 @@ public sealed class PaperController : MonoBehaviour
         internal PaperBaseSolver.Plan BaseMotion;
         internal PaperMuzzleSolver.Plan Muzzle;
         internal int MotionIndex;
+        internal PaperPicker.Hit Hit;
         internal LastFold WithAngle(float angle)=>new LastFold{Source=Source,Seed=Seed,Grab=Grab,
-            Origin=Origin,Axis=Axis,Side=Side,AllLayers=AllLayers,Angle=angle,Hinge=Hinge,CornerMotion=CornerMotion,MotionIndex=MotionIndex,Pocket=Pocket,BaseMotion=BaseMotion,Muzzle=Muzzle};
-        internal bool TryAngle(float angle,out PaperModel result,out float actual)
+            Origin=Origin,Axis=Axis,Side=Side,AllLayers=AllLayers,Angle=angle,Hinge=Hinge,CornerMotion=CornerMotion,MotionIndex=MotionIndex,Pocket=Pocket,BaseMotion=BaseMotion,Muzzle=Muzzle,Hit=Hit};
+        internal bool TryAngle(float angle,out PaperModel result,out float actual,out bool blocked)
         {
-            actual=angle;
+            actual=angle;blocked=false;
             if(Muzzle!=null)return PaperMuzzleSolver.TryAngle(Muzzle,angle,out result,out actual);
             if(BaseMotion!=null)return PaperBaseSolver.TryAngle(BaseMotion,angle,out result,out actual);
             if(Pocket!=null)return PaperPocketSolver.TryAngle(Pocket,angle,out result,out actual);
@@ -57,7 +68,7 @@ public sealed class PaperController : MonoBehaviour
             if(Hinge!=null)return PaperHingeSolver.TryAngle(Hinge,angle,out result);
             // Do not return an unsplit source at 0 degrees: that erases
             // the hinge topology even though the paper retains the crease.
-            return FoldSolver.TryConnectedFold(Source,Seed,Grab,Origin,Axis,Side,angle,AllLayers,out result);
+            return FoldSolver.TryConnectedFold(Source,Seed,Grab,Origin,Axis,Side,angle,AllLayers,out result,out blocked);
         }
     }
     private PaperTopology topology;
@@ -72,7 +83,7 @@ public sealed class PaperController : MonoBehaviour
     private Vector3 creaseOrigin,creaseAxis,creaseSide;
     private float creaseAngle,lockAngle,lockY;
 
-    private bool hingeDragging,hingeMoved;
+    private bool hingeDragging,hingeMoved,hingeClickHeld;
     private PaperPicker.Hit selected;
     private PaperModel selectedModel;
     private List<PaperHingeSolver.Plan> hinges;
@@ -93,17 +104,35 @@ public sealed class PaperController : MonoBehaviour
     private PaperHingeSolver.Plan ActiveHinge =>
         hinges!=null&&hinges.Count>0?hinges[Mathf.Clamp(hingeIndex,0,hinges.Count-1)]:null;
 
+    // A click can select a motion without changing the model or history.
+    // Keep that selection until it is replaced or the paper changes.
+    private bool HasSelectedHinge=>!muzzleGesture&&selectedModel!=null&&
+        ReferenceEquals(selectedModel,model)&&(activePocket!=null||activeBase!=null||fanSelected||ActiveHinge!=null);
+
     public bool CanUndo=>history.Count>0||InstructionBusy;
     // Optional future UI can read this; invalid gestures do not spam Console.
     public string SelectionStatus {get;private set;}="";
     private void Start()
     {
         paperRenderer=GetComponent<PaperRenderer>();
+        paperAudio=GetComponent<PaperAudioController>();
         if(!viewCamera)viewCamera=Camera.main;
         if(viewCamera)guide=new PaperSelectionGuide(transform,viewCamera);
         ResetPaper();
     }
-    private void Draw(PaperModel state){paperRenderer.SetCreases(marks);paperRenderer.Render(state);}
+    private void Draw(PaperModel state)
+    {
+        paperRenderer.SetCreases(marks);paperRenderer.Render(state);
+        // Only a new rendered pose triggers continuous paper rustle.
+        if(paperAudio&&InstructionBusy&&audioDisplayed!=null&&!ReferenceEquals(state,audioDisplayed)&&
+            (!ReferenceEquals(state,model)||!ReferenceEquals(audioDisplayed,model)))
+        {
+            var kind=dragging||muzzleGesture?PaperAudioController.MotionKind.Fold:
+                PaperAudioController.MotionKind.Open;
+            paperAudio.Motion(kind);
+        }
+        audioDisplayed=state;
+    }
     private PaperTopology Topology()
     {
         if(topology==null||!ReferenceEquals(topology.Model,model))topology=new PaperTopology(model,marks);
@@ -132,6 +161,7 @@ public sealed class PaperController : MonoBehaviour
             latest=recipe;
         }
         model=preview;topology=null;
+        if(paperAudio)paperAudio.Commit(false);
         if(TryInstructionRecorder(out var recorder))RecordFoldInstruction(recorder);
     }
     private void SaveHistory(){history.Push(model);markHistory.Push(marks);lastHistory.Push(latest);}
@@ -159,19 +189,39 @@ public sealed class PaperController : MonoBehaviour
         bool overUI=player&&player.UsesCanvas?player.BlocksPointer(cursor):
             (EventSystem.current&&EventSystem.current.IsPointerOverGameObject());
         if(player&&player.BlocksPointer(cursor))overUI=true;
-        if(mouse.leftButton.wasPressedThisFrame&&!overUI&&!dragging&&!hingeDragging)
+        if(mouse.leftButton.wasPressedThisFrame&&!overUI&&!dragging&&!(hingeDragging&&muzzleGesture))
         {
-            // Alt+click always wins over a pending Alt-only adjustment.
-            // Restore the committed geometry before hit-testing the panel.
-            if(editingLast)CancelLastEdit();
+            // Switching selection while holding Alt saves only the preceding
+            // accepted motion, not the click. Pick against the visible pose.
+            if(editingLast)FinishLastEdit();
+            if(hingeDragging)FinishHinge();
             if(alt&&Ctrl(keyboard))BeginMuzzle(cursor);
-            else if(alt)BeginHinge(cursor);
+            else if(alt)
+            {
+                // A failed pick keeps the previous target. The click itself
+                // never changes paper geometry or creates an Undo entry.
+                if(BeginHinge(cursor)||HasSelectedHinge)StartSelectedHinge(cursor,true);
+                else if(latest!=null)BeginLastEdit(cursor,true);
+            }
             else BeginFold(cursor);
         }
         if(hingeDragging)
         {
-            if(mouse.leftButton.isPressed||mouse.leftButton.wasReleasedThisFrame)PreviewHinge(cursor);
-            if(mouse.leftButton.wasReleasedThisFrame)FinishHinge();
+            if(muzzleGesture)
+            {
+                // The separate Ctrl+Alt+LMB tuck gesture is unchanged.
+                if(mouse.leftButton.isPressed||mouse.leftButton.wasReleasedThisFrame)PreviewMuzzle(cursor);
+                if(mouse.leftButton.wasReleasedThisFrame)FinishHinge();
+            }
+            else if(!alt||Ctrl(keyboard))FinishHinge();
+            else if(hingeClickHeld)
+            {
+                // Select with a CLICK, not a second drag mode. Movement
+                // starts at the release position, with Alt still held.
+                mouseStart=cursor;
+                if(!mouse.leftButton.isPressed)hingeClickHeld=false;
+            }
+            else if(!mouse.leftButton.isPressed)PreviewHinge(cursor);
             return;
         }
         if(dragging)
@@ -183,28 +233,36 @@ public sealed class PaperController : MonoBehaviour
                 if(preview!=null)CommitFold();
                 else if(reverseFold&&!string.IsNullOrEmpty(reverseFailure))SelectionStatus=reverseFailure;
                 dragging=false;preview=null;snapper=null;guide?.Hide();Draw(model);
+                if(paperAudio)paperAudio.EndGesture();
             }
             return;
         }
         if(editingLast)
         {
             if(Ctrl(keyboard)){CancelLastEdit();return;}
-            if(!alt){if(lastMoved)PreviewLastEdit(cursor);FinishLastEdit();return;}
-            if(mouse.leftButton.isPressed){CancelLastEdit();return;}
-            PreviewLastEdit(cursor);
-            if(!lastMoved&&!overUI)ShowHover(cursor);
+            if(!alt){FinishLastEdit();return;}
+            if(lastClickHeld)
+            {
+                lastStart=cursor;
+                if(!mouse.leftButton.isPressed)lastClickHeld=false;
+            }
+            else if(!mouse.leftButton.isPressed)PreviewLastEdit(cursor);
             return;
         }
-        if(AltPressed(keyboard)&&!Ctrl(keyboard)&&latest!=null&&!mouse.leftButton.isPressed&&!mouse.leftButton.wasReleasedThisFrame&&!overUI)
+        if(AltPressed(keyboard)&&!Ctrl(keyboard)&&!mouse.leftButton.isPressed&&!mouse.leftButton.wasReleasedThisFrame&&!overUI)
         {
-            BeginLastEdit(cursor);ShowHover(cursor);return;
+            if(HasSelectedHinge){StartSelectedHinge(cursor,false);return;}
+            if(latest!=null){BeginLastEdit(cursor);return;}
         }
-        if(alt&&!overUI&&!mouse.leftButton.isPressed)ShowHover(cursor);
+        // Hover is only for choosing a target when none is active, or for
+        // the independent Ctrl+Alt tuck. Do not highlight the wrong panel.
+        if(alt&&!overUI&&!mouse.leftButton.isPressed&&(Ctrl(keyboard)||(!HasSelectedHinge&&latest==null)))ShowHover(cursor);
         else guide?.Hide();
     }
     public void ToggleSnapping()
     {
         enableSnapping=!enableSnapping;
+        if(paperAudio){paperAudio.Play(PaperAudioController.Cue.Click);paperAudio.NotifySnap(false,null,false);}
         if(!modelReferenceValid())return;
         if(dragging&&!angleLocked&&grabHit.Valid)
         {
@@ -221,11 +279,13 @@ public sealed class PaperController : MonoBehaviour
         if(editingLast)lastRequest=float.NaN;
     }
     private bool modelReferenceValid()=>model!=null&&paperRenderer!=null&&viewCamera!=null;
-    private void BeginLastEdit(Vector2 cursor)
+    private void BeginLastEdit(Vector2 cursor,bool clickHeld=false)
     {
-        editingLast=true;lastMoved=false;preview=null;lastStart=cursor;
+        SetFoldBlocked(false);editingLast=true;lastMoved=false;lastClickHeld=clickHeld;preview=null;lastStart=cursor;
         lastValidAngle=latest.Angle;lastRequest=float.NaN;
-        SelectionStatus="Alt: move vertically to adjust the last fold. Click to select another hinge.";
+        if(paperAudio)paperAudio.Interact();
+        SelectionStatus="Alt: move vertically. Alt + click to select another crease.";
+        ShowLatestGuide();
     }
     private float SnapAngle(float value)
     {
@@ -240,18 +300,23 @@ public sealed class PaperController : MonoBehaviour
         float dy=cursor.y-lastStart.y;
         if(!lastMoved&&Mathf.Abs(dy)<4f)return;
         lastMoved=true;guide?.Hide();
-        // Keep the original direction: up increases the fold angle.
-        float request=latest.Angle+dy*angleSensitivity*(latest.BaseMotion!=null||latest.Muzzle!=null?-1:1);
+        // Same motion law as on first selection: ordinary folds use the
+        // normal angle sensitivity; coordinated pockets keep their own scale.
+        bool coordinated=latest.CornerMotion!=null||latest.Pocket!=null||latest.BaseMotion!=null||latest.Muzzle!=null;
+        float speed=coordinated?180f/Mathf.Clamp(Screen.height*.23f,90f,210f):angleSensitivity;
+        float sign=latest.BaseMotion!=null||latest.Muzzle!=null||latest.CornerMotion!=null?-1f:1f;
+        float request=latest.Angle+dy*speed*sign;
         float angle=latest.CornerMotion!=null?Mathf.Sign(request)*SnapAngle(Mathf.Abs(request)):SnapAngle(request);
         if(!float.IsNaN(lastRequest)&&Mathf.Abs(angle-lastRequest)<.1f)return;
         lastRequest=angle;
         if(Mathf.Abs(angle-latest.Angle)<.05f)
         {
-            preview=null;lastValidAngle=latest.Angle;Draw(model);
+            SetFoldBlocked(false);preview=null;lastValidAngle=latest.Angle;Draw(model);
         }
-        else if(latest.TryAngle(angle,out var candidate,out float actual))
-        {preview=candidate;lastValidAngle=actual;Draw(preview);}
-        SelectionStatus=$"Last fold: {lastValidAngle:0} degrees. Release Alt to apply.";
+        else if(latest.TryAngle(angle,out var candidate,out float actual,out bool blocked))
+        {SetFoldBlocked(false);preview=candidate;lastValidAngle=actual;Draw(preview);}
+        else SetFoldBlocked(blocked);
+        SelectionStatus=$"Selected fold: {lastValidAngle:0} degrees. Release Alt to apply.";
     }
     private void FinishLastEdit()
     {
@@ -259,21 +324,25 @@ public sealed class PaperController : MonoBehaviour
         {
             float previousAngle=latest.Angle;
             SaveHistory();latest=latest.WithAngle(lastValidAngle);model=preview;topology=null;
+            if(paperAudio)paperAudio.Commit(Mathf.Abs(lastValidAngle)<Mathf.Abs(previousAngle));
             if(TryInstructionRecorder(out var recorder))
                 RecordLastAngleInstruction(recorder,previousAngle);
         }
-        editingLast=false;lastMoved=false;preview=null;ClearSelection();Draw(model);
+        editingLast=false;lastMoved=false;lastClickHeld=false;preview=null;ClearSelection();Draw(model);
+        if(paperAudio)paperAudio.EndGesture();
     }
     private void CancelLastEdit()
     {
-        editingLast=false;lastMoved=false;preview=null;Draw(model);guide?.Hide();
+        editingLast=false;lastMoved=false;lastClickHeld=false;preview=null;Draw(model);guide?.Hide();
+        if(paperAudio)paperAudio.EndGesture();
     }
     private bool Pick(Vector2 cursor,bool face,out PaperPicker.Hit hit)
         => PaperPicker.Pick(Topology(),transform,viewCamera,cursor,edgeGrabPixels,Mathf.Max(cornerGrabPixels,enableSnapping?snapPixels*.8f:cornerGrabPixels),face,out hit);
 
     private void ClearSelection()
     {
-        selected=default;selectedModel=null;hinges=null;hingeIndex=0;fan=null;fanSelected=false;
+        SetFoldBlocked(false);
+        selected=default;selectedModel=null;hinges=null;hingeIndex=0;fan=null;fanSelected=false;hingeClickHeld=false;
         activePocket=null;activeBase=null;pocketAngle=0;
         activeMuzzle=null;muzzleGesture=false;muzzleStart=0;muzzleAngle=0;
         SelectionStatus="";guide?.Hide();
@@ -284,8 +353,8 @@ public sealed class PaperController : MonoBehaviour
         {
             guide?.Show(model,hit,null);
             if(!editingLast)SelectionStatus=Ctrl(Keyboard.current)?"Ctrl + Alt + LMB: tuck the middle pocket. Drag down.":hit.Type==PaperPicker.Kind.Corner?
-                "Alt + LMB: drag up to open, down to close.":
-                "Alt + LMB: adjust existing crease.";
+                "Alt + click: select a corner, then move with Alt.":
+                "Alt + click: select an existing crease.";
         }
         else {guide?.Hide();if(!editingLast)SelectionStatus="";}
     }
@@ -298,6 +367,7 @@ public sealed class PaperController : MonoBehaviour
         if(!Pick(cursor,true,out var hit))
         {SelectionStatus="Grab the middle double flap at its tip.";return;}
         selected=hit;selectedModel=model;
+        if(paperAudio)paperAudio.BeginGesture();
         debugMuzzleFace=hit.Face;debugMuzzlePoint=hit.Point;debugMuzzleUV=hit.UV;
         string why="";
         // A re-grab of the last, still-current pocket resumes its original
@@ -342,40 +412,64 @@ public sealed class PaperController : MonoBehaviour
         {
             preview=null;muzzleAngle=muzzleStart;Draw(model);
             SelectionStatus="The selected pocket is constrained.";
+            if(paperAudio)paperAudio.Play(PaperAudioController.Cue.Blocked);
         }
     }
 
-    private void BeginHinge(Vector2 cursor)
+    private bool BeginHinge(Vector2 cursor)
     {
-        if(!Pick(cursor,true,out var hit)){ClearSelection();return;}
-        var t=Topology();var eye=transform.InverseTransformPoint(viewCamera.transform.position);
-        ClearSelection();
-        selected=hit;selectedModel=model;
-        // A pocket is recognized intrinsically from the corner's material
-        // geometry. Nothing special to select, no secondary keyboard mode.
+        var t=Topology();
+        if(!PaperPicker.Pick(t,transform,viewCamera,cursor,edgeGrabPixels,
+            Mathf.Max(cornerGrabPixels,enableSnapping?snapPixels*.8f:cornerGrabPixels),true,true,out var hit))return false;
+        var eye=transform.InverseTransformPoint(viewCamera.transform.position);
+        // Resolve first; invalid selections must not discard the current target.
+        PaperPocketSolver.Plan pocket=null;PaperBaseSolver.Plan baseMotion=null;
+        PaperCornerFan.Fan corner=null;bool cornerSelected=false;
+        List<PaperHingeSolver.Plan> candidates=null;
+        // An explicitly clicked crease chooses that hinge, not an unrelated
+        // radial corner solver. Free tips keep the existing pocket/fan search.
         if(hit.Type==PaperPicker.Kind.Corner)
         {
-            // The common material center controls the whole radial base.
-            // A free tip prefers its own already creased pocket, if present.
             if((hit.UV-new Vector2(.5f,.5f)).sqrMagnitude>1e-8f)
-                activePocket=PaperPocketSolver.Resume(t,hit,eye);
-            if(activePocket==null)activeBase=PaperBaseSolver.Build(t,hit,eye);
-            if(activePocket==null&&activeBase==null)activePocket=PaperPocketSolver.Pick(t,hit,eye);
+                pocket=PaperPocketSolver.Resume(t,hit,eye);
+            if(pocket==null)baseMotion=PaperBaseSolver.Build(t,hit,eye);
+            if(pocket==null&&baseMotion==null)pocket=PaperPocketSolver.Pick(t,hit,eye);
         }
-        if(activePocket==null&&activeBase==null)
+        if(pocket==null&&baseMotion==null)
         {
             if(hit.Type==PaperPicker.Kind.Corner)
             {
-                fan=PaperCornerFan.Build(t,hit,marks,eye);
-                fanSelected=fan!=null&&PaperCornerFan.PrepareOptions(fan);
+                corner=PaperCornerFan.Build(t,hit,marks,eye);
+                cornerSelected=corner!=null&&PaperCornerFan.PrepareOptions(corner);
             }
-            hinges=fanSelected?new List<PaperHingeSolver.Plan>{fan.First}:
+            candidates=cornerSelected?new List<PaperHingeSolver.Plan>{corner.First}:
                 PaperHingeSolver.Candidates(t,hit,eye);
         }
-        hingeDragging=true;hingeMoved=false;preview=null;mouseStart=cursor;
+        if(pocket==null&&baseMotion==null&&!cornerSelected&&(candidates==null||candidates.Count==0))return false;
+        ClearSelection();selected=hit;selectedModel=model;
+        activePocket=pocket;activeBase=baseMotion;fan=corner;fanSelected=cornerSelected;hinges=candidates;
+        return true;
+    }
+    private void StartSelectedHinge(Vector2 cursor,bool clickHeld)
+    {
+        SetFoldBlocked(false);hingeDragging=true;hingeClickHeld=clickHeld;hingeMoved=false;preview=null;mouseStart=cursor;
         hingeLastRequest=float.NaN;hingeValidAngle=ActiveHinge!=null?ActiveHinge.InitialAngle:0;
         pocketAngle=activeBase!=null?activeBase.StartAngle:activePocket!=null?activePocket.StartAngle:0;
+        if(fanSelected&&fan!=null){fan.Direction=0;PaperCornerFan.Select(fan,0);}
         UpdateHingeStatus();ShowHingeGuide(model);
+        if(paperAudio)paperAudio.BeginGesture();
+    }
+    private void ShowLatestGuide()
+    {
+        if(latest==null)return;
+        if(latest.CornerMotion!=null&&latest.Hit.Valid&&latest.Hit.Face<model.Faces.Count)
+            guide?.ShowFan(model,latest.Hit,latest.CornerMotion,true);
+        else if(latest.Hinge!=null&&latest.Hit.Valid&&latest.Hit.Face<model.Faces.Count)
+            guide?.Show(model,latest.Hit,latest.Hinge,true);
+        else if(latest.Muzzle!=null)guide?.ShowAxis(Topology(),latest.Muzzle.Pivot,latest.Muzzle.Axis);
+        else if(latest.Pocket!=null)guide?.ShowAxis(Topology(),latest.Pocket.Pivot,latest.Pocket.Axis);
+        else if(latest.BaseMotion==null)guide?.ShowAxis(Topology(),latest.Origin,latest.Axis);
+        else guide?.Hide();
     }
     private void ShowHingeGuide(PaperModel state,bool isPreview=false)
     {
@@ -390,23 +484,17 @@ public sealed class PaperController : MonoBehaviour
     }
     private void UpdateHingeStatus()
     {
-        if(activePocket!=null||activeBase!=null)
-        {
-            SelectionStatus="Drag up to open, down to close.";
-            return;
-        }
-        SelectionStatus=fanSelected||ActiveHinge!=null?
-            "Drag up to open, down to close.":"No movable crease at this point.";
+        SelectionStatus=HasSelectedHinge?"Selected. Hold Alt and move the mouse; release Alt to apply.":
+            "No movable crease at this point.";
     }
     private void PreviewHinge(Vector2 cursor)
     {
-        if(muzzleGesture){PreviewMuzzle(cursor);return;}
         var plan=ActiveHinge;
         if((cursor-mouseStart).sqrMagnitude<9)
         {
             if(hingeMoved)
             {
-                preview=null;hingeLastRequest=float.NaN;
+                SetFoldBlocked(false);preview=null;hingeLastRequest=float.NaN;
                 hingeValidAngle=plan!=null?plan.InitialAngle:0;
                 Draw(model);pocketAngle=activeBase!=null?activeBase.StartAngle:activePocket!=null?activePocket.StartAngle:0;if(fan!=null){fan.ActualDelta=0;fan.Limited=false;}UpdateHingeStatus();ShowHingeGuide(model);
             }
@@ -459,25 +547,26 @@ public sealed class PaperController : MonoBehaviour
                 preview=ReferenceEquals(folded,model)?null:folded;
                 Draw(folded);ShowHingeGuide(folded,true);UpdateHingeStatus();
             }
-            else SelectionStatus="One of the corner hinges is constrained by other paper.";
+            else{SelectionStatus="One of the corner hinges is constrained by other paper.";if(paperAudio)paperAudio.Play(PaperAudioController.Cue.Blocked);}
             return;
         }
         if(plan==null)return;
-        float desired=SnapAngle(plan.InitialAngle-(cursor.y-mouseStart.y)*angleSensitivity);
+        // Ordinary selected hinges use the same direction as the newest fold.
+        float desired=SnapAngle(plan.InitialAngle+(cursor.y-mouseStart.y)*angleSensitivity);
         if(!float.IsNaN(hingeLastRequest)&&Mathf.Abs(desired-hingeLastRequest)<.15f&&desired!=0&&desired!=180)return;
         if(!float.IsNaN(hingeLastRequest)&&Mathf.Abs(desired-hingeLastRequest)<.001f)return;
         hingeLastRequest=desired;
         if(Mathf.Abs(desired-plan.InitialAngle)<.05f)
         {
-            preview=null;hingeValidAngle=plan.InitialAngle;Draw(model);UpdateHingeStatus();
+            SetFoldBlocked(false);preview=null;hingeValidAngle=plan.InitialAngle;Draw(model);UpdateHingeStatus();
             guide?.Show(model,selected,plan);return;
         }
         if(PaperHingeSolver.TryAngle(plan,desired,out var candidate))
         {
-            preview=candidate;hingeValidAngle=desired;Draw(preview);UpdateHingeStatus();
+            SetFoldBlocked(false);preview=candidate;hingeValidAngle=desired;Draw(preview);UpdateHingeStatus();
             guide?.Show(preview,selected,plan,true);
         }
-        else SelectionStatus="Movement constrained by a connected panel or another paper layer.";
+        else{SetFoldBlocked(true);SelectionStatus="Movement constrained by a connected panel or another paper layer.";}
     }
     private void FinishHinge()
     {
@@ -487,31 +576,37 @@ public sealed class PaperController : MonoBehaviour
             if(muzzleGesture&&activeMuzzle!=null)
             {
                 marks=PaperCreases.Merge(marks,activeMuzzle.Marks);
-                latest=new LastFold{Muzzle=activeMuzzle,Source=model,Angle=muzzleAngle};
+                latest=new LastFold{Muzzle=activeMuzzle,Source=model,Angle=muzzleAngle,Hit=selected};
             }
             else if(activeBase!=null)
             {
                 var baseMotion=activeBase;
                 marks=PaperCreases.Merge(marks,baseMotion.Marks);
-                latest=new LastFold{BaseMotion=baseMotion,Angle=pocketAngle,Source=model};
+                latest=new LastFold{BaseMotion=baseMotion,Angle=pocketAngle,Source=model,Hit=selected};
             }
             else if(activePocket!=null)
             {
                 var pocket=activePocket;
                 marks=PaperCreases.Merge(marks,pocket.Marks);
-                latest=new LastFold{Pocket=pocket,Angle=pocketAngle,Source=model};
+                latest=new LastFold{Pocket=pocket,Angle=pocketAngle,Source=model,Hit=selected};
             }
-            else latest=fanSelected&&fan!=null?new LastFold{CornerMotion=fan,MotionIndex=fan.Active,Angle=fan.ActualDelta,Source=model}:
-                ActiveHinge==null?null:new LastFold{Hinge=ActiveHinge,Angle=hingeValidAngle,Source=model};
+            else latest=fanSelected&&fan!=null?new LastFold{CornerMotion=fan,MotionIndex=fan.Active,Angle=fan.ActualDelta,Source=model,Hit=selected}:
+                ActiveHinge==null?null:new LastFold{Hinge=ActiveHinge,Angle=hingeValidAngle,Source=model,Hit=selected};
             model=preview;topology=null;
+            if(paperAudio)paperAudio.Commit(muzzleGesture||activeBase!=null||activePocket!=null||fanSelected?
+                RecordedVerticalDrag(mouseStart)>0:RecordedVerticalDrag(mouseStart)<0);
             if(TryInstructionRecorder(out var recorder))RecordHingeInstruction(recorder);
             preview=null;ClearSelection();Draw(model);
         }
+        else if(muzzleGesture)ClearSelection();
         else
         {
-            ClearSelection();
+            // Selection alone persists across an Alt release. No history,
+            // no new instruction step, no paper change.
+            guide?.Hide();
         }
-        hingeDragging=false;
+        hingeDragging=false;hingeClickHeld=false;
+        if(paperAudio)paperAudio.EndGesture();
     }
 
     private void BeginFold(Vector2 cursor)
@@ -520,7 +615,8 @@ public sealed class PaperController : MonoBehaviour
         var k=Keyboard.current;
         reverseFold=Ctrl(k);reverseOutside=reverseFold&&Shift(k);
         reverseFailure=null;allLayers=!Shift(k);
-        if(!Pick(cursor,false,out var hit))
+        if(!PaperPicker.Pick(Topology(),transform,viewCamera,cursor,edgeGrabPixels,
+            Mathf.Max(cornerGrabPixels,enableSnapping?snapPixels*.8f:cornerGrabPixels),false,!allLayers&&!reverseFold,out var hit))
         {SelectionStatus="Grab a visible paper corner or edge.";return;}
         grabHit=hit;seedFace=hit.Face;grab=hit.Point;
         snapper=new PaperSnapSolver(Topology(),seedFace,transform,viewCamera,paperRenderer.PaperSize,snapPixels,grab);
@@ -529,6 +625,7 @@ public sealed class PaperController : MonoBehaviour
         planeNormal=model.Faces[seedFace].Normal;planeAnchor=grab;
         mouseStart=cursor;useScreenProjection=!Project(cursor,out pointerStart);
         dragging=true;preview=null;sampled=false;angleLocked=false;hasCrease=false;lastAlt=false;
+        if(paperAudio)paperAudio.BeginGesture();
     }
     private bool Project(Vector2 cursor,out Vector3 point)
     {
@@ -569,8 +666,9 @@ public sealed class PaperController : MonoBehaviour
         {
             sampled=true;lastCursor=cursor;
             float angle=SnapAngle(lockAngle+(cursor.y-lockY)*angleSensitivity);
-            if(FoldSolver.TryConnectedFold(model,seedFace,grab,creaseOrigin,creaseAxis,creaseSide,angle,allLayers,out var locked))
-            {preview=locked;creaseAngle=angle;Draw(preview);}
+            if(FoldSolver.TryConnectedFold(model,seedFace,grab,creaseOrigin,creaseAxis,creaseSide,angle,allLayers,out var locked,out bool blocked))
+            {SetFoldBlocked(false);preview=locked;creaseAngle=angle;Draw(preview);}
+            else SetFoldBlocked(blocked);
             SelectionStatus=$"Fold angle: {creaseAngle:0} degrees. Release LMB to apply.";
             guide?.ShowSnap(model,seedFace,activeSnap);
             return;
@@ -580,13 +678,14 @@ public sealed class PaperController : MonoBehaviour
         else delta=ScreenDrag(cursor);
         delta=Vector3.ProjectOnPlane(delta,planeNormal);
         if(delta.magnitude<minimumDrag||(cursor-mouseStart).sqrMagnitude<9)
-        {hasCrease=false;reverseFailure=null;activeSnap=default;ClearPreview();guide?.Hide();return;}
+        {SetFoldBlocked(false);hasCrease=false;reverseFailure=null;activeSnap=default;ClearPreview();guide?.Hide();return;}
         delta=Vector3.ClampMagnitude(delta,paperRenderer.PaperSize*2f);
         var up=planeNormal;
         if(Vector3.Dot(up,transform.InverseTransformPoint(viewCamera.transform.position)-planeAnchor)<0)up=-up;
         var snap=snapper.Solve(grab,grab+delta,up,enableSnapping);
         var origin=snap.Origin;var side=snap.Side;var axis=snap.Axis;
-        if(side.sqrMagnitude<.99f||axis.sqrMagnitude<.99f)return;
+        if(side.sqrMagnitude<.99f||axis.sqrMagnitude<.99f)
+        {SetFoldBlocked(false);hasCrease=false;activeSnap=default;ClearPreview();guide?.Hide();return;}
         float degrees=SnapAngle(foldAngle*Mathf.Clamp01(delta.magnitude/fullAngleDrag));
         // Reaching a snapped physical destination means "put the tip here",
         // including short folds late in a model. Alt still allows any angle.
@@ -595,40 +694,52 @@ public sealed class PaperController : MonoBehaviour
         {
             if(CompoundFoldSolver.TryReverse(model,seedFace,grab,origin,axis,side,reverseOutside,
                 out var reverse,out reverseSecondOrigin,out reverseSecondAxis,out reverseFailure))
-            {preview=reverse;creaseOrigin=origin;creaseAxis=axis;creaseSide=side;creaseAngle=180;hasCrease=true;activeSnap=snap;Draw(preview);guide?.ShowSnap(model,seedFace,activeSnap);}
+            {preview=reverse;creaseOrigin=origin;creaseAxis=axis;creaseSide=side;creaseAngle=180;hasCrease=true;activeSnap=snap;Draw(preview);guide?.ShowSnap(model,seedFace,activeSnap);
+                if(paperAudio)paperAudio.NotifySnap(snap.Snapped,snap.Label,snap.TargetLocked);}
             else{hasCrease=false;ClearPreview();guide?.Hide();}
             return;
         }
-        if(FoldSolver.TryConnectedFold(model,seedFace,grab,origin,axis,side,degrees,allLayers,out var candidate))
+        if(FoldSolver.TryConnectedFold(model,seedFace,grab,origin,axis,side,degrees,allLayers,out var candidate,out bool obstructed))
         {
-            preview=candidate;creaseOrigin=origin;creaseAxis=axis;creaseSide=side;creaseAngle=degrees;hasCrease=true;activeSnap=snap;
+            SetFoldBlocked(false);preview=candidate;creaseOrigin=origin;creaseAxis=axis;creaseSide=side;creaseAngle=degrees;hasCrease=true;activeSnap=snap;
             Draw(preview);guide?.ShowSnap(model,seedFace,activeSnap);
+            if(paperAudio)paperAudio.NotifySnap(snap.Snapped,snap.Label,snap.TargetLocked);
             SelectionStatus=snap.Snapped?"Snap: "+snap.Label:"";
             // Alt can be pressed before the first valid preview, as long as
             // the LMB gesture already started as an ordinary fold.
             if(alt&&!angleLocked){angleLocked=true;lockY=cursor.y;lockAngle=creaseAngle;}
         }
+        else
+        {
+            // A free drag may request a different crease on every frame.
+            // Never commit an older, unrelated valid preview on mouse-up.
+            SetFoldBlocked(obstructed);hasCrease=false;activeSnap=default;
+            ClearPreview();guide?.Hide();
+        }
     }
-    private void ClearPreview(){if(preview!=null){preview=null;Draw(model);}}
+    private void ClearPreview(){if(preview!=null){preview=null;Draw(model);}if(paperAudio)paperAudio.NotifySnap(false,null,false);}
     public void Cancel()
     {
-        dragging=false;hingeDragging=false;editingLast=false;lastMoved=false;snapper=null;ClearPreview();ClearSelection();
+        dragging=false;hingeDragging=false;editingLast=false;lastMoved=false;lastClickHeld=false;snapper=null;ClearPreview();ClearSelection();
+        if(paperAudio)paperAudio.EndGesture();
     }
     public void Undo()
     {
         var player=GetComponent<PaperInstructionPlayer>();
         if(player&&player.LocksPaperInput)return;
-        if(dragging||hingeDragging||editingLast){Cancel();return;}
+        if(dragging||hingeDragging||editingLast){Cancel();if(paperAudio)paperAudio.Play(PaperAudioController.Cue.Undo);return;}
         ClearSelection();
         if(history.Count==0)return;
         model=history.Pop();marks=markHistory.Pop();latest=lastHistory.Pop();topology=null;Draw(model);
+        if(paperAudio){paperAudio.EndGesture();paperAudio.Play(PaperAudioController.Cue.Undo);}
         if(TryInstructionRecorder(out var recorder))recorder.OnPaperUndo();
     }
     public void ResetPaper()
     {
         if(!paperRenderer)paperRenderer=GetComponent<PaperRenderer>();
-        dragging=false;hingeDragging=false;editingLast=false;lastMoved=false;preview=null;
+        dragging=false;hingeDragging=false;editingLast=false;lastMoved=false;lastClickHeld=false;preview=null;
         latest=null;snapper=null;history.Clear();markHistory.Clear();lastHistory.Clear();
+        if(paperAudio)paperAudio.EndGesture();
         marks=new List<Vector4>();topology=null;ClearSelection();
         model=new PaperModel(paperRenderer.PaperSize,paperRenderer.LayerSpacing);Draw(model);
         if(TryInstructionRecorder(out var recorder))recorder.OnPaperReset(model,marks);
@@ -638,6 +749,24 @@ public sealed class PaperController : MonoBehaviour
     internal PaperModel InstructionModel=>model;
     internal Camera InstructionCamera=>viewCamera;
     internal bool InstructionBusy=>dragging||hingeDragging||editingLast;
+    // Read-only values for the angle instruction. The solver's accepted
+    // angle is used, not the requested mouse angle (which may be blocked).
+    internal bool IsAdjustingAngle=>editingLast||(hingeDragging&&!muzzleGesture&&HasSelectedHinge)||(dragging&&angleLocked&&hasCrease);
+    internal bool TryGetDisplayAngle(out float angle)
+    {
+        if(editingLast&&latest!=null){angle=lastValidAngle;return true;}
+        if(HasSelectedHinge&&!dragging)
+        {
+            angle=fanSelected&&fan!=null?(hingeDragging?fan.ActualDelta:0):
+                activeBase!=null?(hingeDragging?pocketAngle:activeBase.StartAngle):
+                activePocket!=null?(hingeDragging?pocketAngle:activePocket.StartAngle):
+                hingeDragging?hingeValidAngle:ActiveHinge.InitialAngle;
+            return true;
+        }
+        if(dragging&&hasCrease&&preview!=null){angle=creaseAngle;return true;}
+        if(!InstructionBusy&&latest!=null){angle=latest.Angle;return true;}
+        angle=0;return false;
+    }
     internal string UIStatus
     {
         get
@@ -711,11 +840,14 @@ public sealed class PaperController : MonoBehaviour
 
     private void RecordLastAngleInstruction(PaperInstructionRecorder recorder,float previousAngle)
     {
+        bool reverseDirection=latest!=null&&(latest.BaseMotion!=null||latest.Muzzle!=null||latest.CornerMotion!=null);
         var step=new PaperInstructionStep{action=PaperInstructionAction.AdjustLastAngle,
             angleBefore=previousAngle,angleAfter=lastValidAngle,adjustableAngle=true,
-            verticalDrag=RecordedVerticalDrag(lastStart)};
+            verticalDrag=AngleDirection(previousAngle,lastValidAngle)*(reverseDirection?-1:1)};
         RecordInstruction(recorder,step);
     }
+
+    private static int AngleDirection(float before,float after)=>after>before+.05f?1:after<before-.05f?-1:0;
 
     private void RecordHingeInstruction(PaperInstructionRecorder recorder)
     {
@@ -750,6 +882,12 @@ public sealed class PaperController : MonoBehaviour
             step.hasAxis=true;step.axisOrigin=ActiveHinge.Origin;step.axisDirection=ActiveHinge.Axis;
         }
         else return;
+        if(!muzzleGesture)
+        {
+            // A selection switch can finish a gesture at mouse-down. Record
+            // the accepted angle direction rather than the click position.
+            step.verticalDrag=AngleDirection(step.angleBefore,step.angleAfter)*(activeBase!=null||fanSelected?-1:1);
+        }
         RecordInstruction(recorder,step);
     }
 
@@ -807,7 +945,7 @@ public sealed class PaperController : MonoBehaviour
                 (angleLocked?$"Fold angle: {creaseAngle:0} degrees. Release LMB to apply.":"Snap: "+activeSnap.Label):
                 editingLast?SelectionStatus:
                 string.IsNullOrEmpty(SelectionStatus)?
-                "Alt + LMB: open / close a corner or crease.":
+                "Alt + click: select; hold Alt and move to adjust.":
                 SelectionStatus;
             message+="\n"+detail;
         }

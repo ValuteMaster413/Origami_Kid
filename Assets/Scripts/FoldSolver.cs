@@ -57,8 +57,12 @@ public static class FoldSolver
         Vector3 origin, Vector3 axis, Vector3 side, float degrees, bool allLayers,
         out PaperModel result)
     {
-        return SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,null,out result);
+        return SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,null,out result,out _);
     }
+    internal static bool TryConnectedFold(PaperModel model,int seed,Vector3 grab,
+        Vector3 origin,Vector3 axis,Vector3 side,float degrees,bool allLayers,
+        out PaperModel result,out bool blocked)
+        => SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,null,out result,out blocked);
     // Only the commit path asks for material crease intervals. Preview uses
     // the same solver without constructing the extra adjacency graph.
     internal static bool TryConnectedFoldMarked(PaperModel model,int seed,Vector3 grab,
@@ -66,15 +70,16 @@ public static class FoldSolver
         out PaperModel result,out List<Vector4> created)
     {
         created=new List<Vector4>();
-        return SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,created,out result);
+        return SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,created,out result,out _);
     }
     private static bool SolveConnected(PaperModel model,int seed,Vector3 grab,
         Vector3 origin,Vector3 axis,Vector3 side,float degrees,bool allLayers,List<Vector4> created,
-        out PaperModel result)
+        out PaperModel result,out bool blocked)
     {
         // Preserve the proven flat/parallel fold path. Only if it fails,
         // try extra faces that actually contain the very same 3D hinge.
-        if(TryConnectedFoldInternal(model,seed,grab,origin,axis,side,degrees,allLayers,false,created,out result))return true;
+        if(TryConnectedFoldInternal(model,seed,grab,origin,axis,side,degrees,allLayers,false,created,out result,out blocked))return true;
+        if(blocked)return false;
         bool tilted=false;
         if(seed>=0&&seed<model.Faces.Count)
         {
@@ -85,14 +90,14 @@ public static class FoldSolver
                    Mathf.Abs(Vector3.Dot(f.Normal,origin-f.Vertices[0].Position))<1e-5f)
                 {tilted=true;break;}
         }
-        return tilted&&TryConnectedFoldInternal(model,seed,grab,origin,axis,side,degrees,allLayers,true,created,out result);
+        return tilted&&TryConnectedFoldInternal(model,seed,grab,origin,axis,side,degrees,allLayers,true,created,out result,out blocked);
     }
 
     private static bool TryConnectedFoldInternal(PaperModel model,int seed,Vector3 grab,
         Vector3 origin,Vector3 axis,Vector3 side,float degrees,bool allLayers,bool tilted,List<Vector4> created,
-        out PaperModel result)
+        out PaperModel result,out bool blocked)
     {
-        result=model;
+        blocked=false;result=model;
         if(seed<0 || seed>=model.Faces.Count || axis.sqrMagnitude<1e-10f || side.sqrMagnitude<1e-10f) return false;
         axis.Normalize(); side.Normalize();
         var pieces=new List<PaperModel.Face>(); var seeds=new List<int>();
@@ -122,20 +127,38 @@ public static class FoldSolver
         if(seeds.Count==0 || stationary.Count==0) return false;
         var moving=new HashSet<int>(seeds); var queue=new Queue<int>(seeds);
         Vector3 lift=Vector3.Cross(axis,side).normalized * Mathf.Sign(degrees);
+        // Shift may lift layers enclosed *behind* the selected outer skin.
+        // A separate flap above the grabbed skin is a blocker, not cargo.
+        // This keeps true nested wings/fox pockets working without pulling
+        // neighbouring exposed ears or the other half of a closed model.
+        float skin=Vector3.Dot(reference.VisualOffset,lift);
+        float stackTolerance=Mathf.Max(PaperModel.Epsilon,model.LayerSpacing*.25f);
         while(queue.Count>0)
         {
             int a=queue.Dequeue();
             for(int b=0;b<pieces.Count;b++)
             {
                 if(a==b || moving.Contains(b)) continue;
-                if(!OffAxisSeam(pieces[a],pieces[b],origin,axis) &&
-                   !CarriedLayer(pieces[a],pieces[b],lift,model.LayerSpacing)) continue;
-                if(stationary.Contains(b)) return false;
+                bool sewn=OffAxisSeam(pieces[a],pieces[b],origin,axis);
+                if(!sewn)
+                {
+                    if(!CarriedLayer(pieces[a],pieces[b],lift,model.LayerSpacing))continue;
+                    if(!allLayers&&Vector3.Dot(pieces[b].VisualOffset,lift)>skin+stackTolerance)continue;
+                }
+                if(stationary.Contains(b)) {if(!sewn)blocked=true;return false;}
                 moving.Add(b); queue.Enqueue(b);
             }
         }
         if(moving.Count==pieces.Count) return false;
-        if (Mathf.Abs(degrees)>.001f&&PaperIntersection.Blocks(pieces,moving,origin,axis,degrees))return false;
+        if(Mathf.Abs(degrees)>.001f)
+        {
+            // Do not allow the remaining stationary layer to be crossed at
+            // the start merely because mathematical paper has no thickness.
+            if(!allLayers)
+                foreach(int i in moving)for(int j=0;j<pieces.Count;j++)
+                    if(!moving.Contains(j)&&CarriedLayer(pieces[i],pieces[j],lift,model.LayerSpacing)){blocked=true;return false;}
+            if(PaperIntersection.BlocksFold(pieces,moving,origin,axis,degrees)){blocked=true;return false;}
+        }
         var rotation=Quaternion.AngleAxis(degrees,axis);
         // Keep the mathematical hinge exact; offsets are exclusively visual.
         float spacing=model.LayerSpacing;

@@ -14,6 +14,8 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     internal enum Mode { Menu, Guided, Free, Result }
     private Mode mode;
     private PaperController controller;
+    private PaperAudioController paperAudio;
+    internal PaperAudioController AudioFeedback=>paperAudio;
     private PaperRenderer paperRenderer;
     private PaperInstructionRecorder recorder;
     private PaperColor color;
@@ -54,6 +56,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     {
         controller=GetComponent<PaperController>();paperRenderer=GetComponent<PaperRenderer>();
         recorder=GetComponent<PaperInstructionRecorder>();
+        paperAudio=GetComponent<PaperAudioController>();
         color=paperRenderer.SelectedColor;legacyInstruction=instruction;
         mode=showMenuOnStart||!Valid(instruction)?Mode.Menu:Mode.Guided;
     }
@@ -109,6 +112,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
             if(cameraController)cameraController.ResetView();
         }
         index=0;hint=false;controls=false;error="";
+        if(paperAudio)paperAudio.Play(PaperAudioController.Cue.NewSheet);
     }
     public void SetInstruction(PaperInstruction value)
     {
@@ -134,6 +138,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
             {error="Could not evaluate this instruction.";return;}
             if(logGradeBreakdown)Debug.Log($"Origami: {grade.Grade} ({grade.Score:F2})  crease={grade.crease:F3}, angles={grade.angle:F3}, shape={grade.shape:F3}, clean={grade.cleanliness:F3}",this);
             controller.Cancel();mode=Mode.Result;error="";
+            if(paperAudio)paperAudio.Result(grade.Grade);
         }
         catch(System.Exception ex){error="Could not evaluate the paper.";Debug.LogError(ex.Message,this);}
     }
@@ -235,21 +240,22 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
         Vector2 grab=default;
         bool hasGrab=step.hasGrabUV&&UV(step.grabUV,out grab);
 
-        // These are screen-vertical gestures in PaperController, NOT drags
-        // toward the recorded physical end position.
-        bool vertical=step.action==PaperInstructionAction.ExistingHinge||
-            step.action==PaperInstructionAction.CornerFan||step.action==PaperInstructionAction.Pocket||
-            step.action==PaperInstructionAction.PreliminaryBase||step.action==PaperInstructionAction.MuzzleTuck;
-        if(vertical)
+        // A selected-angle step needs only its click marker; the direction
+        // is explained in the left panel, not by an ambiguous world arrow.
+        if(PaperInstructionCapture.IsSelectedAngleAction(step.action))
+        {
+            if(hasGrab)GrabMark(grab,scale);
+            return;
+        }
+        // Ctrl+Alt+LMB remains a separate held tuck gesture.
+        if(step.action==PaperInstructionAction.MuzzleTuck)
         {
             Vector2 origin=hasGrab?grab:new Vector2(Screen.width*.5f,Screen.height*.5f);
             if(hasGrab)GrabMark(grab,scale);
             if(step.verticalDrag!=0)
             {
-                Vector2 direction=Vector2.up*(-Mathf.Sign(step.verticalDrag)); // GUI y grows down
-                Vector2 start=origin+direction*19*scale;
-                Vector2 end=start+direction*63*scale;
-                Arrow(start,end,TargetColor,scale);
+                Vector2 direction=Vector2.up*(-Mathf.Sign(step.verticalDrag));
+                Arrow(origin+direction*19*scale,origin+direction*63*scale,TargetColor,scale);
             }
             return;
         }

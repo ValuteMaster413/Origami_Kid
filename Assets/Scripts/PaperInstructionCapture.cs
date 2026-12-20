@@ -121,6 +121,20 @@ internal static class PaperInstructionCapture
         return result;
     }
 
+    internal static bool IsSelectedAngleAction(PaperInstructionAction action)
+        => action==PaperInstructionAction.ExistingHinge||action==PaperInstructionAction.CornerFan||
+           action==PaperInstructionAction.Pocket||action==PaperInstructionAction.PreliminaryBase;
+
+    internal static string SelectionInstruction(PaperInstructionStep step)
+    {
+        // Older ExistingHinge recordings used up=opening. The unified
+        // ordinary hinge now uses up=increasing angle, like the last fold.
+        int direction=step.action==PaperInstructionAction.ExistingHinge?
+            (step.angleAfter>step.angleBefore+.05f?1:step.angleAfter<step.angleBefore-.05f?-1:0):step.verticalDrag;
+        string drag=direction>0?"up":direction<0?"down":"vertically";
+        return "Alt + click the highlighted part. Release LMB; keep Alt held and move "+drag+".";
+    }
+
     internal static string Controls(PaperInstructionAction action,bool adjustAngle)
     {
         switch(action)
@@ -130,14 +144,15 @@ internal static class PaperInstructionCapture
             case PaperInstructionAction.InsideReverse: return "Ctrl + LMB";
             case PaperInstructionAction.OutsideReverse: return "Ctrl + Shift + LMB";
             case PaperInstructionAction.MuzzleTuck: return "Ctrl + Alt + LMB";
-            case PaperInstructionAction.AdjustLastAngle: return "Alt";
-            default: return "Alt + LMB";
+            case PaperInstructionAction.AdjustLastAngle: return "Alt + move";
+            case PaperInstructionAction.FlipPaper: return "MMB on paper";
+            default: return "Alt + click, then Alt + move";
         }
     }
 
     internal static string DefaultInstruction(PaperInstructionStep step)
     {
-        string drag=step.verticalDrag>0?"up":step.verticalDrag<0?"down":"";
+        string drag=step.verticalDrag>0?"up":step.verticalDrag<0?"down":"vertically";
         switch(step.action)
         {
             case PaperInstructionAction.MultiLayerFold:
@@ -147,8 +162,8 @@ internal static class PaperInstructionCapture
             case PaperInstructionAction.InsideReverse: return "Fold the highlighted part inward.";
             case PaperInstructionAction.OutsideReverse: return "Fold the highlighted part outward.";
             case PaperInstructionAction.MuzzleTuck: return "Drag "+drag+" to tuck or reopen the middle pocket.";
-            case PaperInstructionAction.AdjustLastAngle: return "Hold Alt and move the mouse "+drag+" to adjust the last fold.";
-            default: return "Grab the highlighted corner or edge and drag "+drag+".";
+            case PaperInstructionAction.AdjustLastAngle: return "Hold Alt and move the mouse "+drag+" to adjust the active fold.";
+            default: return SelectionInstruction(step);
         }
     }
 }

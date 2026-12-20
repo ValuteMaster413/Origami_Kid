@@ -20,6 +20,11 @@ public sealed class CameraController : MonoBehaviour
     private bool rotatingPaper;
     private bool blockedMiddle;
     private Quaternion defaultPaperRotation;
+    private Vector3 defaultPaperPosition;
+    // The camera must not follow the paper transform translation introduced
+    // by rotating around a center that is not its original origin.
+    private Vector3 orbitCenter;
+    private Vector3 paperPivotLocal;
     private MeshFilter paperMesh;
     private Camera viewCamera;
 
@@ -64,6 +69,8 @@ public sealed class CameraController : MonoBehaviour
         if (!defaultsCaptured)
         {
             defaultPaperRotation = target ? target.rotation : Quaternion.identity;
+            defaultPaperPosition = target ? target.position : Vector3.zero;
+            orbitCenter = defaultPaperPosition;
             defaultYaw = yaw;
             defaultPitch = pitch;
             defaultDistance = distance;
@@ -90,6 +97,11 @@ public sealed class CameraController : MonoBehaviour
             {
                 blockedMiddle=overUI;
                 rotatingPaper=!blockedMiddle&&HitsPaper(mouse.position.ReadValue());
+                // Mesh bounds are already recalculated whenever the paper is
+                // rendered. Cache the local bounds center once per gesture.
+                if(rotatingPaper)
+                    paperPivotLocal=paperMesh&&paperMesh.sharedMesh?
+                        paperMesh.sharedMesh.bounds.center:Vector3.zero;
             }
             if (!mouse.middleButton.isPressed){rotatingPaper=false;blockedMiddle=false;}
             if (mouse.middleButton.isPressed && !mouse.middleButton.wasPressedThisFrame && !blockedMiddle)
@@ -99,7 +111,11 @@ public sealed class CameraController : MonoBehaviour
                 {
                     Quaternion horizontal = Quaternion.AngleAxis(-delta.x * paperRotationSensitivity, transform.up);
                     Quaternion vertical = Quaternion.AngleAxis(delta.y * paperRotationSensitivity, transform.right);
+                    // Preserve the actual folded figure's center in world
+                    // space instead of orbiting the original square's origin.
+                    Vector3 pivotWorld=target.TransformPoint(paperPivotLocal);
                     target.rotation = horizontal * vertical * target.rotation;
+                    target.position += pivotWorld-target.TransformPoint(paperPivotLocal);
                 }
                 else
                 {
@@ -120,7 +136,8 @@ public sealed class CameraController : MonoBehaviour
     public void ResetView()
     {
         if (!defaultsCaptured) return;
-        if (target) target.rotation = defaultPaperRotation;
+        if (target) target.SetPositionAndRotation(defaultPaperPosition,defaultPaperRotation);
+        orbitCenter=defaultPaperPosition;
         rotatingPaper = false;
         yaw = defaultYaw;
         pitch = Mathf.Clamp(defaultPitch, MinimumPitch, MaximumPitch);
@@ -129,7 +146,7 @@ public sealed class CameraController : MonoBehaviour
 
     private void ApplyPose()
     {
-        Vector3 center = target ? target.position : Vector3.zero;
+        Vector3 center = orbitCenter;
         Quaternion rotation = Quaternion.Euler(currentPitch, currentYaw, 0f);
         transform.SetPositionAndRotation(center - rotation * Vector3.forward * currentDistance, rotation);
     }

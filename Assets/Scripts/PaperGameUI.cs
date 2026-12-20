@@ -13,8 +13,8 @@ internal sealed class PaperGameUI
     private readonly PaperInstructionPlayer p;
     private readonly GameObject root;
     private readonly Font font;
-    private readonly RectTransform menu,hud,result,dialog,stepPanel,toolsPanel,controlsPanel,statusPanel,finishPanel,resultCard;
-    private readonly Text stepTitle,stepControls,hintText,stepLegend,statusText,gradeText,resultTitle,resultNote,errorText,snapText,hintLabel,controlsLabel,finishLabel,dialogText;
+    private readonly RectTransform menu,hud,result,dialog,stepPanel,toolsPanel,controlsPanel,finishPanel,resultCard;
+    private readonly Text stepTitle,stepControls,hintText,stepLegend,angleText,gradeText,resultTitle,resultNote,errorText,snapText,hintLabel,controlsLabel,finishLabel,dialogText;
     private readonly Button prev,next,hint,undo,finish,start;
     private readonly RectTransform progressFill;
     private readonly CanvasScaler scaler;
@@ -65,7 +65,7 @@ internal sealed class PaperGameUI
         Label(card,"PAPER COLOUR",14,18,318,600,26,true,Muted);
         for(int i=0;i<4;i++)
         {
-            int k=i;colors[i]=MakeButton(card,((PaperColor)i).ToString(),18+i*162,355,154,58,()=>{p.ChooseColor((PaperColor)k);Refresh();},out colorLabels[i],PaperPalette.Get((PaperColor)i));
+            int k=i;colors[i]=MakeButton(card,((PaperColor)i).ToString(),18+i*162,355,154,58,()=>{p.ChooseColor((PaperColor)k);Refresh();},out colorLabels[i],PaperPalette.Get((PaperColor)i),cue:PaperAudioController.Cue.Color);
         }
         start=MakeButton(card,"Start folding",18,437,644,57,()=>{p.SetInstruction(p.Find(selected));Refresh();},out _,Accent,White);
         Label(card,"Free mode has no instructions or grade.",15,18,507,644,36,false,Muted);
@@ -77,26 +77,25 @@ internal sealed class PaperGameUI
         progressFill=Stretch(track,"Fill");progressFill.anchorMax=new Vector2(0,1);Image(progressFill,Accent,false);
         stepControls=Label(stepPanel,"",19,14,73,278,58,true);
         stepLegend=Label(stepPanel,"",15,14,132,278,56,false,Muted);
-        prev=MakeButton(stepPanel,"Previous",14,200,132,42,()=>{p.Previous();Refresh();},out _);
-        next=MakeButton(stepPanel,"Next",160,200,132,42,()=>{p.Next();Refresh();},out _,Accent,White);
+        angleText=Label(stepPanel,"",17,14,109,278,30,true,Accent,TextAnchor.MiddleLeft);
+        prev=MakeButton(stepPanel,"Previous",14,200,132,42,()=>{p.Previous();Refresh();},out _,cue:PaperAudioController.Cue.Page);
+        next=MakeButton(stepPanel,"Next",160,200,132,42,()=>{p.Next();Refresh();},out _,Accent,White,PaperAudioController.Cue.Page);
         hint=MakeButton(stepPanel,"Hint",14,252,278,43,()=>{p.ToggleHint();Refresh();},out hintLabel);
         hintText=Label(stepPanel,"",16,14,305,278,88,false);
         // Right-side controls never cover the central sheet at the reference resolution.
         toolsPanel=Panel(hud,"Tools",1,1,-272,-238,256,222);
         MakeButton(toolsPanel,"Menu",14,12,228,40,()=>Ask("Leave this sheet? Your current folds will be lost.",p.OpenMenu),out _);
-        undo=MakeButton(toolsPanel,"Undo  /  Ctrl+Z",14,60,228,40,()=>{p.Controller.Undo();Refresh();},out _);
-        MakeButton(toolsPanel,"Snap [G]",14,108,110,42,()=>{p.Controller.ToggleSnapping();Refresh();},out snapText);
+        undo=MakeButton(toolsPanel,"Undo  /  Ctrl+Z",14,60,228,40,()=>{p.Controller.Undo();Refresh();},out _,cue:PaperAudioController.Cue.None);
+        MakeButton(toolsPanel,"Snap [G]",14,108,110,42,()=>{p.Controller.ToggleSnapping();Refresh();},out snapText,cue:PaperAudioController.Cue.None);
         MakeButton(toolsPanel,"View [R]",132,108,110,42,p.ResetView,out _);
         MakeButton(toolsPanel,"Controls",14,158,228,48,()=>{p.ToggleControls();Refresh();},out controlsLabel);
 
         controlsPanel=Panel(hud,"Controls",1,1,-272,-615,256,368);
         Label(controlsPanel,"Mouse & keyboard",18,14,12,228,28,true);
-        Label(controlsPanel,"LMB drag — all layers\nShift + LMB — one layer\nCtrl + LMB — inside fold\nCtrl + Shift + LMB — outside fold\nAlt + LMB — open / close\nCtrl + Alt + LMB — tuck\nAlt + move — edit fold angle\nMMB on paper — rotate paper\nMMB on background — orbit\nWheel — zoom\nG — snap  •  R — reset view\nCtrl+Z — undo  •  Esc — cancel",15,14,48,228,310,false);
+        Label(controlsPanel,"LMB drag — all layers\nShift + LMB — one layer\nCtrl + LMB — inside fold\nCtrl + Shift + LMB — outside fold\nAlt + click — select a fold\nCtrl + Alt + LMB — tuck\nAlt + move — edit; release Alt to apply\nMMB on paper — rotate paper\nMMB on background — orbit\nWheel — zoom\nG — snap  •  R — reset view\nCtrl+Z — undo  •  Esc — cancel",15,14,48,228,310,false);
 
-        statusPanel=Panel(hud,"Feedback",.5f,0,-260,16,520,65);
-        statusText=Label(statusPanel,"",16,12,7,496,51,false,Ink,TextAnchor.MiddleCenter);
         finishPanel=Panel(hud,"Finish",1,0,-272,16,256,84);
-        finish=MakeButton(finishPanel,"Ready",14,14,228,56,()=>{if(p.CurrentMode==PaperInstructionPlayer.Mode.Free)Ask("Replace this sheet? Your current folds will be lost.",p.NewSheet);else{p.Ready();Refresh();}},out finishLabel,Accent,White);
+        finish=MakeButton(finishPanel,"Ready",14,14,228,56,()=>{if(p.CurrentMode==PaperInstructionPlayer.Mode.Free)Ask("Replace this sheet? Your current folds will be lost.",p.NewSheet);else{p.Ready();Refresh();}},out finishLabel,Accent,White,PaperAudioController.Cue.None);
         errorText=Label(hud,"",16,0,0,1,1,false); // anchored below the step panel
         Place(errorText.rectTransform,0,1,16,-482,306,48);
 
@@ -123,7 +122,7 @@ internal sealed class PaperGameUI
         wasVisible=value;root.SetActive(value);if(!value){confirmation=false;confirmAction=null;}
     }
     private static bool Hit(RectTransform r,Vector2 point)=>r.gameObject.activeInHierarchy&&RectTransformUtility.RectangleContainsScreenPoint(r,point,null);
-    internal bool BlocksPointer(Vector2 screen)=>Hit(menu,screen)||Hit(dialog,screen)||Hit(stepPanel,screen)||Hit(toolsPanel,screen)||Hit(controlsPanel,screen)||Hit(finishPanel,screen)||Hit(statusPanel,screen)||Hit(resultCard,screen);
+    internal bool BlocksPointer(Vector2 screen)=>Hit(menu,screen)||Hit(dialog,screen)||Hit(stepPanel,screen)||Hit(toolsPanel,screen)||Hit(controlsPanel,screen)||Hit(finishPanel,screen)||Hit(resultCard,screen);
     internal void Refresh()
     {
         if(!root)return;
@@ -154,21 +153,40 @@ internal sealed class PaperGameUI
             // Screen rotation and Alt-only angle edits need an explicit instruction.
             bool flip=guided&&step!=null&&step.action==PaperInstructionAction.FlipPaper;
             bool angleOnly=guided&&step!=null&&step.action==PaperInstructionAction.AdjustLastAngle;
-            bool showExplanation=flip||angleOnly;
+            bool selectAngle=guided&&step!=null&&PaperInstructionCapture.IsSelectedAngleAction(step.action);
+            bool showExplanation=flip||angleOnly||selectAngle;
             bool hasStep=guided&&step!=null;
-            stepControls.text=hasStep?step.controls:"";
+            stepControls.text=hasStep?(selectAngle?"Alt + click, then Alt + move":angleOnly?"Alt + move":step.controls):"";
             Show(stepControls.rectTransform,hasStep);
             stepLegend.text=flip?"Hold the wheel on the sheet and turn it over.":
-                angleOnly?AltInstruction(step):"";
+                angleOnly?AltInstruction(step):selectAngle?PaperInstructionCapture.SelectionInstruction(step):"";
             Show(stepLegend.rectTransform,showExplanation);
             stepLegend.rectTransform.anchoredPosition=new Vector2(14,-109);
-            stepLegend.rectTransform.sizeDelta=new Vector2(278,angleOnly?70:48);
+            stepLegend.rectTransform.sizeDelta=new Vector2(278,angleOnly||selectAngle?70:48);
             stepControls.rectTransform.sizeDelta=new Vector2(278,36);
             Show(prev.GetComponent<RectTransform>(),guided);Show(next.GetComponent<RectTransform>(),guided);Show(hint.GetComponent<RectTransform>(),guided);
             bool showHint=guided&&step!=null&&p.Hint;Show(hintText.rectTransform,showHint);
-            hintText.text=showHint?step.instruction:"";
+            // Preserve authored hints. Only replace the recorder's legacy
+            // stock text, which still describes a held LMB drag.
+            hintText.text=showHint?(selectAngle&&step.instruction!=null&&step.instruction.StartsWith("Grab the highlighted corner or edge and drag ")?
+                PaperInstructionCapture.SelectionInstruction(step):step.instruction):"";
             // Reclaim the space from removed explanatory text rather than leaving a gap.
-            float navY=angleOnly?186:flip?164:hasStep?113:77;
+            float navY=angleOnly||selectAngle?186:flip?164:hasStep?113:77;
+            // Keep the accepted, live angle next to the instructions.
+            // Recorded target angles are a guide, never a gate for progression.
+            bool targetAngle=hasStep&&(angleOnly||selectAngle||step.adjustableAngle);
+            bool showAngle=targetAngle||p.Controller.IsAdjustingAngle;
+            Show(angleText.rectTransform,showAngle);
+            if(showAngle)
+            {
+                bool hasAngle=p.Controller.TryGetDisplayAngle(out float currentAngle);
+                // The raw signed angle is intentional for corner motions.
+                string current=hasAngle?currentAngle.ToString("0")+"°":"—";
+                string prefix=targetAngle&&!angleOnly&&!busy?"Active: ":"Angle: ";
+                angleText.text=prefix+current+(targetAngle?"    Target: "+step.angleAfter.ToString("0")+"°":"");
+                angleText.rectTransform.anchoredPosition=new Vector2(14,guided?-navY:-55);
+                navY+=36;
+            }
             prev.GetComponent<RectTransform>().anchoredPosition=new Vector2(14,-navY);
             next.GetComponent<RectTransform>().anchoredPosition=new Vector2(160,-navY);
             hint.GetComponent<RectTransform>().anchoredPosition=new Vector2(14,-navY-52);
@@ -177,7 +195,7 @@ internal sealed class PaperGameUI
             float hintHeight=showHint?Mathf.Clamp(hintText.preferredHeight+8,44,180):0;
             hintText.rectTransform.sizeDelta=new Vector2(278,hintHeight);
             var size=stepPanel.sizeDelta;
-            size.y=guided?(showHint?hintY+hintHeight+14:navY+109):72;
+            size.y=guided?(showHint?hintY+hintHeight+14:navY+109):(showAngle?101:72);
             stepPanel.sizeDelta=size;stepPanel.anchoredPosition=new Vector2(16,-16-size.y);
             errorText.rectTransform.anchoredPosition=new Vector2(16,-16-size.y-52);
             // Bottom-left anchored panels have a top offset defined by their height.
@@ -186,10 +204,10 @@ internal sealed class PaperGameUI
             undo.interactable=p.Controller.CanUndo;finish.interactable=!busy;
             snapText.text=p.Controller.SnappingEnabled?"Snap: ON":"Snap: OFF";
             controlsLabel.text=p.Controls?"Hide controls":"Controls";Show(controlsPanel,p.Controls);
-            string feedback=p.Controller.UIStatus;
-            statusText.text=feedback;Show(statusPanel,!string.IsNullOrEmpty(feedback));
-            finishLabel.text=guided?"Ready":"New sheet";errorText.text=p.Error;
-            Show(errorText.rectTransform,!string.IsNullOrEmpty(p.Error));
+            finishLabel.text=guided?"Ready":"New sheet";
+            // Reuse the existing small error label, not a new bottom panel.
+            errorText.text=!string.IsNullOrEmpty(p.Error)?p.Error:p.Controller.FoldBlocked?"Fold blocked by another layer. Open it first.":"";
+            Show(errorText.rectTransform,!string.IsNullOrEmpty(errorText.text));
         }
         if(mode==PaperInstructionPlayer.Mode.Result)
         {
@@ -202,8 +220,8 @@ internal sealed class PaperGameUI
     {
         string direction=step.verticalDrag>0?"up":step.verticalDrag<0?"down":"vertically";
         string action=Mathf.Abs(step.angleAfter)<1f&&Mathf.Abs(step.angleBefore)>1f?
-            "unfold the last fold":"adjust the last fold";
-        return "Hold Alt without clicking. Move the mouse "+direction+" to "+action+".";
+            "unfold the active fold":"adjust the active fold";
+        return "Hold Alt and move the mouse "+direction+" to "+action+".";
     }
     private static void Show(RectTransform r,bool visible){if(r.gameObject.activeSelf!=visible)r.gameObject.SetActive(visible);}
     private static RectTransform Stretch(RectTransform parent,string name)
@@ -235,12 +253,17 @@ internal sealed class PaperGameUI
         t.alignment=align;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;
         t.raycastTarget=false;t.text=value;return t;
     }
-    private Button MakeButton(RectTransform parent,string name,float x,float y,float w,float h,Action action,out Text label,Color? background=null,Color? foreground=null)
+    private Button MakeButton(RectTransform parent,string name,float x,float y,float w,float h,Action action,out Text label,Color? background=null,Color? foreground=null,PaperAudioController.Cue cue=PaperAudioController.Cue.Click)
     {
         var r=At(parent,name,x,y,w,h);var img=Image(r,White,true);var b=r.gameObject.AddComponent<Button>();b.targetGraphic=img;
         b.navigation=new Navigation{mode=Navigation.Mode.None};Tint(b,background??Subtle);
         label=Label(r,name,17,5,3,w-10,h-6,true,foreground??Ink,TextAnchor.MiddleCenter);
-        b.onClick.AddListener(()=>action());return b;
+        b.onClick.AddListener(()=>
+        {
+            var audioFeedback=p.AudioFeedback;
+            if(audioFeedback)audioFeedback.Play(cue);
+            action();
+        });return b;
     }
     private static void Tint(Button b,Color c)
     {

@@ -926,6 +926,7 @@ GameObject:
   - component: {fileID: 1727994443}
   - component: {fileID: 1727994444}
   - component: {fileID: 1727994445}
+  - component: {fileID: 1727994446}
   m_Layer: 0
   m_Name: Paper
   m_TagString: Untagged
@@ -1084,6 +1085,90 @@ MonoBehaviour:
   logGradeBreakdown: 1
   uiScale: 0.88
   legacyCanvasToHide: {fileID: 1565195252}
+--- !u!114 &1727994446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1727994438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0107b6332c10567499324d9ad58c4959, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaperAudioController
+  masterVolume: 0.85
+  paperVolume: 0.85
+  uiVolume: 0.55
+  musicVolume: 0.3
+  ambientVolume: 0.25
+  pitchVariation: 0.045
+  grab:
+    clips: []
+    volume: 0.48
+  foldCommit:
+    clips:
+    - {fileID: 8300000, guid: 304d10c351c311b42ab54291f4803982, type: 3}
+    - {fileID: 8300000, guid: d37179659f2763544bf34d923a7dedb1, type: 3}
+    - {fileID: 8300000, guid: 73b421f5dc98d084cb8f608becaff9fd, type: 3}
+    - {fileID: 8300000, guid: 769c8630eb873424584f122b38733acd, type: 3}
+    volume: 0.84
+  unfoldCommit:
+    clips:
+    - {fileID: 8300000, guid: 304d10c351c311b42ab54291f4803982, type: 3}
+    - {fileID: 8300000, guid: d37179659f2763544bf34d923a7dedb1, type: 3}
+    - {fileID: 8300000, guid: 73b421f5dc98d084cb8f608becaff9fd, type: 3}
+    - {fileID: 8300000, guid: 769c8630eb873424584f122b38733acd, type: 3}
+    volume: 0.66
+  snap:
+    clips: []
+    volume: 0.45
+  undo:
+    clips:
+    - {fileID: 8300000, guid: add5bc9884a683b45b40ea725d2ca8cc, type: 3}
+    volume: 0.66
+  newSheet:
+    clips: []
+    volume: 0.75
+  blocked:
+    clips: []
+    volume: 0.34
+  foldingMotion:
+    clips: []
+    volume: 0.65
+  openingMotion:
+    clips: []
+    volume: 0.53
+  rotationMotion:
+    clips: []
+    volume: 0.38
+  motionSilenceDelay: 0.12
+  motionFade: 0.09
+  fullVolumeMouseSpeed: 850
+  uiClick:
+    clips: []
+    volume: 0.58
+  pageTurn:
+    clips:
+    - {fileID: 8300000, guid: aba5ff743464c9b419a2a57ca819280e, type: 3}
+    volume: 0
+  colorSelect:
+    clips: []
+    volume: 0.62
+  ready:
+    clips: []
+    volume: 0.7
+  resultAB:
+    clips: []
+    volume: 0.8
+  resultCD:
+    clips: []
+    volume: 0.72
+  resultEF:
+    clips: []
+    volume: 0.7
+  ambience: {fileID: 0}
+  music: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

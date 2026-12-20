@@ -17,6 +17,10 @@ internal static class PaperPicker
     }
     internal static bool Pick(PaperTopology topology, Transform paper, Camera cam,
         Vector2 cursor,float edgePixels,float cornerPixels,bool allowFace,out Hit hit)
+        => Pick(topology,paper,cam,cursor,edgePixels,cornerPixels,allowFace,false,out hit);
+
+    internal static bool Pick(PaperTopology topology, Transform paper, Camera cam,
+        Vector2 cursor,float edgePixels,float cornerPixels,bool allowFace,bool preferFront,out Hit hit)
     {
         hit=default;
         var model=topology.Model;
@@ -29,17 +33,18 @@ internal static class PaperPicker
             var sa=cam.WorldToScreenPoint(paper.TransformPoint(e.A+offset));
             var sb=cam.WorldToScreenPoint(paper.TransformPoint(e.B+offset));
             if(sa.z<=cam.nearClipPlane||sb.z<=cam.nearClipPlane)continue;
-            TestVertex(e.A,e.U,sa,e,model,paper,cam,cursor,ref vertex,ref vertexBest,ref vertexDepth);
-            TestVertex(e.B,e.V,sb,e,model,paper,cam,cursor,ref vertex,ref vertexBest,ref vertexDepth);
+            TestVertex(e.A,e.U,sa,e,model,paper,cam,cursor,ref vertex,ref vertexBest,ref vertexDepth,cornerPixels,preferFront);
+            TestVertex(e.B,e.V,sb,e,model,paper,cam,cursor,ref vertex,ref vertexBest,ref vertexDepth,cornerPixels,preferFront);
             var d=(Vector2)(sb-sa);if(d.sqrMagnitude<.001f)continue;
             float t=Mathf.Clamp01(Vector2.Dot(cursor-(Vector2)sa,d)/d.sqrMagnitude);
             float distance=(cursor-((Vector2)sa+d*t)).sqrMagnitude;
-            if(distance>edgeBest+.25f)continue;
+            if(distance>edgePixels*edgePixels)continue;
+            if(!preferFront&&distance>edgeBest+.25f)continue;
             // Interpolate depth correctly in perspective and orthographic cameras.
             float u=cam.orthographic?t:t*sa.z/((1-t)*sb.z+t*sa.z);
             var p=Vector3.Lerp(e.A,e.B,u);
             float z=cam.WorldToScreenPoint(paper.TransformPoint(p+offset)).z;
-            if(!Better(distance,z,edgeBest,edgeDepth,edge.Valid))continue;
+            if(!BetterLayer(distance,z,p,edgeBest,edgeDepth,edge,model,preferFront))continue;
             if(Occluded(model,paper,cam,p+offset,e.Face))continue;
             edgeBest=distance;edgeDepth=z;
             edge=new Hit{Type=Kind.Edge,Face=e.Face,Point=p,A=e.A,B=e.B,
@@ -100,11 +105,25 @@ internal static class PaperPicker
 
     static bool Better(float distance,float depth,float best,float bestDepth,bool found)
         => !found || distance<best-.25f || (Mathf.Abs(distance-best)<=.25f&&depth<bestDepth);
+    // Mathematical tips can coincide while their small visual layer offsets
+    // shift them by a fraction of a pixel. Shift should pick the front skin,
+    // not the hidden tip whose projection happens to be closer to the mouse.
+    static bool BetterLayer(float distance,float depth,Vector3 point,float best,float bestDepth,
+        Hit previous,PaperModel model,bool preferFront)
+    {
+        float samePoint=Mathf.Max(.0003f,model.LayerSpacing*2f);
+        if(preferFront&&previous.Valid&&(point-previous.Point).sqrMagnitude<=samePoint*samePoint&&
+            Mathf.Abs(Mathf.Sqrt(distance)-Mathf.Sqrt(best))<=3f&&Mathf.Abs(depth-bestDepth)>.000001f)
+            return depth<bestDepth;
+        return Better(distance,depth,best,bestDepth,previous.Valid);
+    }
     static void TestVertex(Vector3 p,Vector2 uv,Vector3 screen,PaperTopology.Edge e,
-        PaperModel model,Transform paper,Camera cam,Vector2 cursor,ref Hit best,ref float distanceBest,ref float depthBest)
+        PaperModel model,Transform paper,Camera cam,Vector2 cursor,ref Hit best,ref float distanceBest,ref float depthBest,
+        float radius,bool preferFront)
     {
         float d=(cursor-(Vector2)screen).sqrMagnitude;
-        if(d>distanceBest+.25f||!Better(d,screen.z,distanceBest,depthBest,best.Valid))return;
+        if(d>radius*radius||(!preferFront&&d>distanceBest+.25f)||
+            !BetterLayer(d,screen.z,p,distanceBest,depthBest,best,model,preferFront))return;
         if(Occluded(model,paper,cam,p+model.Faces[e.Face].VisualOffset,e.Face))return;
         distanceBest=d;depthBest=screen.z;
         best=new Hit{Type=Kind.Corner,Face=e.Face,Point=p,A=e.A,B=e.B,UV=uv,Crease=e.Crease};

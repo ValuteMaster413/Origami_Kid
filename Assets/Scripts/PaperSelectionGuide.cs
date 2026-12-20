@@ -125,6 +125,25 @@ internal sealed class PaperSelectionGuide
     }
     void HideFan(){foreach(var l in fanLines)if(l)l.enabled=false;}
 
+    // The automatic target (most recently committed ordinary fold) is
+    // highlighted by its real current crease intervals, not a hover hit.
+    internal void ShowAxis(PaperTopology topology,Vector3 origin,Vector3 axis)
+    {
+        Hide();if(!outline||axis.sqrMagnitude<1e-10f)return;
+        axis.Normalize();int n=0;var model=topology.Model;
+        foreach(var seam in topology.Seams)
+        {
+            if(!seam.Crease||!seam.OnAxis(origin,axis))continue;
+            var a=model.Faces[seam.A];var b=model.Faces[seam.B];
+            var la=Lift(a,model.LayerSpacing);var lb=Lift(b,model.LayerSpacing);
+            float za=cam.WorldToScreenPoint(paper.TransformPoint((seam.P+seam.Q)*.5f+la)).z;
+            float zb=cam.WorldToScreenPoint(paper.TransformPoint((seam.R+seam.S)*.5f+lb)).z;
+            var p=za<=zb?seam.P+la:seam.R+lb;var q=za<=zb?seam.Q+la:seam.S+lb;
+            if(n>=fanLines.Count)fanLines.Add(MakeLine("Active fold",orange));
+            Set(fanLines[n++],new List<Vector3>{p,q},false,LocalPixelSize((p+q)*.5f)*3.5f);
+        }
+    }
+
     internal void ShowSnap(PaperModel source,int face,PaperSnapSolver.Result snap)
     {
         Hide();
