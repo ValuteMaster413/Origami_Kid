@@ -18,6 +18,7 @@ public sealed class CameraController : MonoBehaviour
     private bool defaultsCaptured;
     [SerializeField, Min(.01f)] private float paperRotationSensitivity = .35f;
     private bool rotatingPaper;
+    private bool blockedMiddle;
     private Quaternion defaultPaperRotation;
     private MeshFilter paperMesh;
     private Camera viewCamera;
@@ -82,10 +83,16 @@ public sealed class CameraController : MonoBehaviour
         }
         else if (mouse != null)
         {
+            var player=target?target.GetComponent<PaperInstructionPlayer>():null;
+            bool overUI=player&&player.UsesCanvas?player.BlocksCameraPointer(mouse.position.ReadValue()):
+                (UnityEngine.EventSystems.EventSystem.current&&UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject());
             if (mouse.middleButton.wasPressedThisFrame)
-                rotatingPaper = !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) && HitsPaper(mouse.position.ReadValue());
-            if (!mouse.middleButton.isPressed) rotatingPaper = false;
-            if (mouse.middleButton.isPressed && !mouse.middleButton.wasPressedThisFrame)
+            {
+                blockedMiddle=overUI;
+                rotatingPaper=!blockedMiddle&&HitsPaper(mouse.position.ReadValue());
+            }
+            if (!mouse.middleButton.isPressed){rotatingPaper=false;blockedMiddle=false;}
+            if (mouse.middleButton.isPressed && !mouse.middleButton.wasPressedThisFrame && !blockedMiddle)
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 if (rotatingPaper && target)
@@ -100,7 +107,7 @@ public sealed class CameraController : MonoBehaviour
                     pitch = Mathf.Clamp(pitch - delta.y * rotationSensitivity, MinimumPitch, MaximumPitch);
                 }
             }
-            float scroll = mouse.scroll.ReadValue().y;
+            float scroll = overUI ? 0f : mouse.scroll.ReadValue().y;
             distance = Mathf.Clamp(distance * Mathf.Exp(-scroll / 120f * zoomSensitivity * zoomMultiplier), minDistance, maxDistance);
         }
         float t = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);

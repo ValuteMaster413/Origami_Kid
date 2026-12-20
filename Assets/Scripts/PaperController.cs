@@ -93,7 +93,7 @@ public sealed class PaperController : MonoBehaviour
     private PaperHingeSolver.Plan ActiveHinge =>
         hinges!=null&&hinges.Count>0?hinges[Mathf.Clamp(hingeIndex,0,hinges.Count-1)]:null;
 
-    public bool CanUndo=>history.Count>0;
+    public bool CanUndo=>history.Count>0||InstructionBusy;
     // Optional future UI can read this; invalid gestures do not spam Console.
     public string SelectionStatus {get;private set;}="";
     private void Start()
@@ -132,6 +132,7 @@ public sealed class PaperController : MonoBehaviour
             latest=recipe;
         }
         model=preview;topology=null;
+        if(TryInstructionRecorder(out var recorder))RecordFoldInstruction(recorder);
     }
     private void SaveHistory(){history.Push(model);markHistory.Push(marks);lastHistory.Push(latest);}
     static bool Alt(Keyboard k)=>k!=null&&(k.leftAltKey.isPressed||k.rightAltKey.isPressed);
@@ -141,6 +142,8 @@ public sealed class PaperController : MonoBehaviour
 
     private void Update()
     {
+        var player=GetComponent<PaperInstructionPlayer>();
+        if(player&&player.LocksPaperInput)return;
         var mouse=Mouse.current;var keyboard=Keyboard.current;
         if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame){Cancel();return;}
         if(keyboard!=null&&keyboard.zKey.wasPressedThisFrame&&Ctrl(keyboard)){Undo();return;}
@@ -153,7 +156,9 @@ public sealed class PaperController : MonoBehaviour
         }
         var cursor=mouse.position.ReadValue();
         bool alt=Alt(keyboard);
-        bool overUI=EventSystem.current&&EventSystem.current.IsPointerOverGameObject();
+        bool overUI=player&&player.UsesCanvas?player.BlocksPointer(cursor):
+            (EventSystem.current&&EventSystem.current.IsPointerOverGameObject());
+        if(player&&player.BlocksPointer(cursor))overUI=true;
         if(mouse.leftButton.wasPressedThisFrame&&!overUI&&!dragging&&!hingeDragging)
         {
             // Alt+click always wins over a pending Alt-only adjustment.
@@ -252,7 +257,10 @@ public sealed class PaperController : MonoBehaviour
     {
         if(preview!=null&&latest!=null&&Mathf.Abs(lastValidAngle-latest.Angle)>.05f)
         {
+            float previousAngle=latest.Angle;
             SaveHistory();latest=latest.WithAngle(lastValidAngle);model=preview;topology=null;
+            if(TryInstructionRecorder(out var recorder))
+                RecordLastAngleInstruction(recorder,previousAngle);
         }
         editingLast=false;lastMoved=false;preview=null;ClearSelection();Draw(model);
     }
@@ -495,7 +503,9 @@ public sealed class PaperController : MonoBehaviour
             }
             else latest=fanSelected&&fan!=null?new LastFold{CornerMotion=fan,MotionIndex=fan.Active,Angle=fan.ActualDelta,Source=model}:
                 ActiveHinge==null?null:new LastFold{Hinge=ActiveHinge,Angle=hingeValidAngle,Source=model};
-            model=preview;topology=null;preview=null;ClearSelection();Draw(model);
+            model=preview;topology=null;
+            if(TryInstructionRecorder(out var recorder))RecordHingeInstruction(recorder);
+            preview=null;ClearSelection();Draw(model);
         }
         else
         {
@@ -606,10 +616,13 @@ public sealed class PaperController : MonoBehaviour
     }
     public void Undo()
     {
+        var player=GetComponent<PaperInstructionPlayer>();
+        if(player&&player.LocksPaperInput)return;
         if(dragging||hingeDragging||editingLast){Cancel();return;}
         ClearSelection();
         if(history.Count==0)return;
         model=history.Pop();marks=markHistory.Pop();latest=lastHistory.Pop();topology=null;Draw(model);
+        if(TryInstructionRecorder(out var recorder))recorder.OnPaperUndo();
     }
     public void ResetPaper()
     {
@@ -618,7 +631,128 @@ public sealed class PaperController : MonoBehaviour
         latest=null;snapper=null;history.Clear();markHistory.Clear();lastHistory.Clear();
         marks=new List<Vector4>();topology=null;ClearSelection();
         model=new PaperModel(paperRenderer.PaperSize,paperRenderer.LayerSpacing);Draw(model);
+        if(TryInstructionRecorder(out var recorder))recorder.OnPaperReset(model,marks);
     }
+    // Stage 19: author-mode observation of successful commits only.
+    // No geometry or input behaviour changes in the normal player build.
+    internal PaperModel InstructionModel=>model;
+    internal Camera InstructionCamera=>viewCamera;
+    internal bool InstructionBusy=>dragging||hingeDragging||editingLast;
+    internal string UIStatus
+    {
+        get
+        {
+            if(dragging&&angleLocked)return $"Fold angle: {creaseAngle:0} degrees. Release LMB to apply.";
+            if(dragging&&activeSnap.Snapped)return "Snap: "+activeSnap.Label;
+            return SelectionStatus;
+        }
+    }
+    internal PaperInstructionState InstructionSnapshot()=>model==null?null:PaperInstructionState.Capture(model,marks);
+    private bool TryInstructionRecorder(out PaperInstructionRecorder recorder)
+    {
+        recorder=null;
+#if UNITY_EDITOR
+        recorder=GetComponent<PaperInstructionRecorder>();
+        return recorder&&recorder.IsRecording;
+#else
+        return false;
+#endif
+    }
+
+    private int RecordedVerticalDrag(Vector2 start)
+    {
+        if(Mouse.current==null)return 0;
+        float dy=Mouse.current.position.ReadValue().y-start.y;
+        return dy>0?1:dy<0?-1:0;
+    }
+
+    private void RecordInstruction(PaperInstructionRecorder recorder,PaperInstructionStep step)
+    {
+        try
+        {
+            if(history.Count==0||markHistory.Count==0)return;
+            var before=history.Peek();
+            if(step.grabFace>=0)
+                PaperInstructionCapture.SetGrab(step,before,model,step.grabFace,step.grabPosition);
+            if(viewCamera)
+            {
+                var cameraTransform=viewCamera.transform;
+                step.viewPosition=transform.InverseTransformPoint(cameraTransform.position);
+                step.viewForward=transform.InverseTransformDirection(cameraTransform.forward);
+                step.viewUp=transform.InverseTransformDirection(cameraTransform.up);
+            }
+            recorder.Record(step,before,model,markHistory.Peek(),marks);
+        }
+        catch(System.Exception ex)
+        {
+            // A failed authoring observer must never alter a committed fold
+            // or leave a misaligned instruction history.
+            recorder.DiscardRecording();
+            Debug.LogError("Instruction recording stopped: "+ex.Message,this);
+        }
+    }
+
+    private void RecordFoldInstruction(PaperInstructionRecorder recorder)
+    {
+        var action=reverseFold?(reverseOutside?PaperInstructionAction.OutsideReverse:
+            PaperInstructionAction.InsideReverse):(allLayers?PaperInstructionAction.MultiLayerFold:
+            PaperInstructionAction.SingleLayerFold);
+        var step=new PaperInstructionStep
+        {
+            action=action,grabFace=seedFace,grabPosition=grab,
+            hasAxis=true,axisOrigin=creaseOrigin,axisDirection=creaseAxis,
+            hasSecondAxis=reverseFold,secondAxisOrigin=reverseSecondOrigin,
+            secondAxisDirection=reverseSecondAxis,
+            angleBefore=0,angleAfter=creaseAngle,
+            adjustableAngle=!reverseFold&&(angleLocked||Mathf.Abs(creaseAngle-foldAngle)>.1f)
+        };
+        RecordInstruction(recorder,step);
+    }
+
+    private void RecordLastAngleInstruction(PaperInstructionRecorder recorder,float previousAngle)
+    {
+        var step=new PaperInstructionStep{action=PaperInstructionAction.AdjustLastAngle,
+            angleBefore=previousAngle,angleAfter=lastValidAngle,adjustableAngle=true,
+            verticalDrag=RecordedVerticalDrag(lastStart)};
+        RecordInstruction(recorder,step);
+    }
+
+    private void RecordHingeInstruction(PaperInstructionRecorder recorder)
+    {
+        var step=new PaperInstructionStep{grabFace=selected.Face,grabPosition=selected.Point,
+            verticalDrag=RecordedVerticalDrag(mouseStart)};
+        if(muzzleGesture&&activeMuzzle!=null)
+        {
+            step.action=PaperInstructionAction.MuzzleTuck;
+            step.angleBefore=muzzleStart;step.angleAfter=muzzleAngle;
+            step.hasAxis=true;step.axisOrigin=activeMuzzle.Pivot;step.axisDirection=activeMuzzle.Axis;
+        }
+        else if(activeBase!=null)
+        {
+            step.action=PaperInstructionAction.PreliminaryBase;
+            step.angleBefore=activeBase.StartAngle;step.angleAfter=pocketAngle;
+        }
+        else if(activePocket!=null)
+        {
+            step.action=PaperInstructionAction.Pocket;
+            step.angleBefore=activePocket.StartAngle;step.angleAfter=pocketAngle;
+            step.hasAxis=true;step.axisOrigin=activePocket.Pivot;step.axisDirection=activePocket.Axis;
+        }
+        else if(fanSelected&&fan!=null)
+        {
+            step.action=PaperInstructionAction.CornerFan;
+            step.angleBefore=0;step.angleAfter=fan.ActualDelta;
+        }
+        else if(ActiveHinge!=null)
+        {
+            step.action=PaperInstructionAction.ExistingHinge;
+            step.angleBefore=ActiveHinge.InitialAngle;step.angleAfter=hingeValidAngle;
+            step.hasAxis=true;step.axisOrigin=ActiveHinge.Origin;step.axisDirection=ActiveHinge.Axis;
+        }
+        else return;
+        RecordInstruction(recorder,step);
+    }
+
     // Editor-only diagnostic action; no gameplay key or new UI. A matrix
     // of UV and physical positions permits a reproducible failing fold.
     [System.Serializable] private sealed class DebugFace
@@ -657,6 +791,8 @@ public sealed class PaperController : MonoBehaviour
     private void OnGUI()
     {
         if(!showSelectionHints||model==null)return;
+        var player=GetComponent<PaperInstructionPlayer>();
+        if(player&&(player.LocksPaperInput||player.UsesCanvas))return;
         if(hintStyle==null)
         {
             hintStyle=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=true};

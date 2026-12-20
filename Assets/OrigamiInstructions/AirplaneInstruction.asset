@@ -1,0 +1,2114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c6f94c5971bda48a946d3f4d37821d, type: 3}
+  m_Name: AirplaneInstruction
+  m_EditorClassIdentifier: Assembly-CSharp::PaperInstruction
+  schemaVersion: 2
+  figure: 2
+  paperSize: 3
+  coloredSideUp: 1
+  initialState:
+    layerSpacing: 0.00054000004
+    creases: []
+    faces:
+    - visualOffset: {x: 0, y: 0, z: 0}
+      uv:
+      - {x: 0, y: 0}
+      - {x: 0, y: 1}
+      - {x: 1, y: 1}
+      - {x: 1, y: 0}
+      position:
+      - {x: -1.5, y: 0, z: -1.5}
+      - {x: -1.5, y: 0, z: 1.5}
+      - {x: 1.5, y: 0, z: 1.5}
+      - {x: 1.5, y: 0, z: -1.5}
+  steps:
+  - action: 10
+    controls: MMB on paper
+    instruction: Turn the paper over to the other side.
+    angleBefore: 0
+    angleAfter: 0
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 0
+    hasTarget: 0
+    hasAxis: 0
+    hasSecondAxis: 0
+    grabFace: -1
+    grabUV: {x: 0, y: 0}
+    grabPosition: {x: 0, y: 0, z: 0}
+    targetPosition: {x: 0, y: 0, z: 0}
+    axisOrigin: {x: 0, y: 0, z: 0}
+    axisDirection: {x: 0, y: 0, z: 0}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0, y: 0, z: 0}
+    viewForward: {x: 0, y: 0, z: 0}
+    viewUp: {x: 0, y: 0, z: 0}
+    activeCreases: []
+    afterState:
+      layerSpacing: 0.00054000004
+      creases: []
+      faces:
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0}
+        position:
+        - {x: -1.5, y: 0, z: -1.5}
+        - {x: -1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: -1.5}
+  - action: 1
+    controls: Shift + LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 0
+    grabUV: {x: 0.5, y: 1}
+    grabPosition: {x: 0, y: 0, z: 1.5}
+    targetPosition: {x: 0, y: 0.00000013113416, z: -1.5}
+    axisOrigin: {x: 0, y: 0, z: 0}
+    axisDirection: {x: 1, y: 0, z: 0}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: -0.10626835, y: -4.122754, z: -0.87346745}
+    viewForward: {x: 0.025208317, y: 0.97797406, z: 0.20719852}
+    viewUp: {x: -0.20730871, y: -0.19764471, z: 0.9581021}
+    activeCreases:
+    - fromUV: {x: 1, y: 0.5}
+      toUV: {x: 0, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      faces:
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: -1.5, y: 0.00000013113416, z: -1.5}
+        - {x: 1.5, y: 0.00000013113416, z: -1.5}
+        - {x: 1.5, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        position:
+        - {x: -1.5, y: 0, z: -1.5}
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+  - action: 9
+    controls: Alt
+    instruction: Hold Alt and move the mouse down to adjust the last fold.
+    angleBefore: 180
+    angleAfter: 0
+    verticalDrag: -1
+    adjustableAngle: 1
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 0
+    grabUV: {x: 0.5, y: 1}
+    grabPosition: {x: 0, y: 0.00000013113416, z: -1.5}
+    targetPosition: {x: 0, y: 0, z: 1.5}
+    axisOrigin: {x: 0, y: 0, z: 0}
+    axisDirection: {x: 1, y: 0, z: 0}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: -0.106268376, y: -4.1227546, z: -0.87346756}
+    viewForward: {x: 0.025208317, y: 0.97797406, z: 0.20719852}
+    viewUp: {x: -0.20730871, y: -0.19764471, z: 0.9581021}
+    activeCreases:
+    - fromUV: {x: 1, y: 0.5}
+      toUV: {x: 0, y: 0.5}
+      beforeAngle: 180
+      afterAngle: 0
+      newlyMarked: 0
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      faces:
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: -1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        position:
+        - {x: -1.5, y: 0, z: -1.5}
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+  - action: 0
+    controls: LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 0
+    grabUV: {x: 0, y: 0.5}
+    grabPosition: {x: -1.5, y: 0, z: 0}
+    targetPosition: {x: 1.5, y: 0.00000013113416, z: 0}
+    axisOrigin: {x: 0, y: 0, z: 0}
+    axisDirection: {x: 0, y: -0, z: 1}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0.4902286, y: -3.931715, z: -1.4396647}
+    viewForward: {x: -0.116289, y: 0.932657, z: 0.34150818}
+    viewUp: {x: 0.29734638, y: -0.29537898, z: 0.90792984}
+    activeCreases:
+    - fromUV: {x: 0.5, y: 1}
+      toUV: {x: 0.5, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.5, y: 0.5}
+      toUV: {x: 0.5, y: 0}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      faces:
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 1.5, y: 0.00000013113416, z: 0}
+        - {x: 1.5, y: 0.00000013113416, z: 1.5}
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 1.5, y: 0.00000013113416, z: -1.5}
+        - {x: 1.5, y: 0.00000013113416, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 9
+    controls: Alt
+    instruction: Hold Alt and move the mouse down to adjust the last fold.
+    angleBefore: 180
+    angleAfter: 0
+    verticalDrag: -1
+    adjustableAngle: 1
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 2
+    grabUV: {x: 0, y: 0.5}
+    grabPosition: {x: 1.5, y: 0.00000013113416, z: 0}
+    targetPosition: {x: -1.5, y: 0, z: 0}
+    axisOrigin: {x: 0, y: 0, z: 0}
+    axisDirection: {x: 0, y: -0, z: 1}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0.4902286, y: -3.931715, z: -1.4396647}
+    viewForward: {x: -0.116289, y: 0.932657, z: 0.34150818}
+    viewUp: {x: 0.29734638, y: -0.29537898, z: 0.90792984}
+    activeCreases:
+    - fromUV: {x: 0.5, y: 1}
+      toUV: {x: 0.5, y: 0.5}
+      beforeAngle: 180
+      afterAngle: 0
+      newlyMarked: 0
+    - fromUV: {x: 0.5, y: 0.5}
+      toUV: {x: 0.5, y: 0}
+      beforeAngle: 180
+      afterAngle: 0
+      newlyMarked: 0
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      faces:
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: -1.5, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: -1.5, y: 0, z: -1.5}
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 0
+    controls: LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 0
+    grabUV: {x: 0, y: 1}
+    grabPosition: {x: -1.5, y: 0, z: 1.5}
+    targetPosition: {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+    axisOrigin: {x: -1.5, y: 0, z: 0}
+    axisDirection: {x: 0.7071067, y: -0, z: 0.7071068}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0.4902286, y: -3.931715, z: -1.4396647}
+    viewForward: {x: -0.116289, y: 0.932657, z: 0.34150818}
+    viewUp: {x: 0.29734638, y: -0.29537898, z: 0.90792984}
+    activeCreases:
+    - fromUV: {x: 0.5, y: 1}
+      toUV: {x: 0, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      faces:
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: -1.5, y: 0, z: -1.5}
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 0
+    controls: LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 2
+    grabUV: {x: 1, y: 1}
+    grabPosition: {x: 1.5, y: 0, z: 1.5}
+    targetPosition: {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000023841858}
+    axisOrigin: {x: 0.74999994, y: 0, z: 0.7500001}
+    axisDirection: {x: 0.7071067, y: 0, z: -0.7071069}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0.4902286, y: -3.931715, z: -1.4396647}
+    viewForward: {x: -0.116289, y: 0.932657, z: 0.34150818}
+    viewUp: {x: 0.29734638, y: -0.29537898, z: 0.90792984}
+    activeCreases:
+    - fromUV: {x: 1, y: 0.5}
+      toUV: {x: 0.5, y: 1}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      faces:
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: 0.00000029802322, y: -1.4342734e-14, z: 1.5000002}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 1.4999998, y: 6.9735477e-15, z: -0.000000059604645}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: -1.5, y: 0, z: -1.5}
+        - {x: -1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 0
+    controls: LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 4
+    grabUV: {x: 0, y: 0.5}
+    grabPosition: {x: -1.5, y: 0, z: 0}
+    targetPosition: {x: -0.0034503937, y: 0.00000007082992, z: -0.6213174}
+    axisOrigin: {x: -0.00000023841858, y: 0, z: 1.5000002}
+    axisDirection: {x: 0.3834346, y: -0, z: 0.92356807}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0.4902286, y: -3.931715, z: -1.4396647}
+    viewForward: {x: -0.116289, y: 0.932657, z: 0.34150818}
+    viewUp: {x: 0.29734638, y: -0.29537898, z: 0.90792984}
+    activeCreases:
+    - fromUV: {x: 0, y: 0.7924167}
+      toUV: {x: 0.5, y: 1}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.5, y: 1}
+      toUV: {x: 0.2924166, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.2924166, y: 0.5}
+      toUV: {x: 0.084833324, y: 0}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      - {x: 0, y: 0.7924167, z: 0.5, w: 1}
+      - {x: 0.49999988, y: 1, z: 0.084833324, w: 0}
+      faces:
+      - visualOffset: {x: -4.360008e-11, y: -0.00162, z: 1.8101297e-11}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 0.7924167}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.62275016, y: -0.000000054229176, z: 0.00000011920929}
+        - {x: -0.00000023841858, y: 1.0658143e-14, z: 1.5000002}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.7924167}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.6227501, y: 0.000000054229165, z: 0.00000015686452}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.2924166, y: 0.5}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.00000057559294, y: -2.7242135e-14, z: 1.5000002}
+        - {x: -0.6227502, y: -3.2765759e-15, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+        - {x: -0.62275016, y: 0, z: 0}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: 0.00000029802322, y: -1.4342734e-14, z: 1.5000002}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 1.4999998, y: 6.9735477e-15, z: -0.000000059604645}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: -1.0658343, y: 0.00000002054855, z: -1.6802511}
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.6227502, y: -3.2765759e-15, z: 0}
+        - {x: -1.2455, y: 1.4388574e-15, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: -0.62275016, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+        - {x: -1.2455001, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: 0}
+        - {x: 1.5, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 0
+    controls: LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 8
+    grabUV: {x: 1, y: 0.5}
+    grabPosition: {x: 1.5, y: 0, z: 0}
+    targetPosition: {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+    axisOrigin: {x: 0.7482748, y: 0, z: -0.3106587}
+    axisDirection: {x: 0.38193184, y: 0, z: -0.92419046}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 0.4902286, y: -3.931715, z: -1.4396647}
+    viewForward: {x: -0.116289, y: 0.932657, z: 0.34150818}
+    viewUp: {x: 0.29734638, y: -0.29537898, z: 0.90792984}
+    activeCreases:
+    - fromUV: {x: 0.5, y: 1}
+      toUV: {x: 1, y: 0.79336935}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.7066306, y: 0.5}
+      toUV: {x: 0.5, y: 0.99999994}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.91326106, y: 0}
+      toUV: {x: 0.7066306, y: 0.49999994}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      - {x: 0, y: 0.7924167, z: 0.5, w: 1}
+      - {x: 0.49999988, y: 1, z: 0.084833324, w: 0}
+      - {x: 0.5, y: 1, z: 1, w: 0.79336935}
+      - {x: 0.91326106, y: 0, z: 0.50000006, w: 1}
+      faces:
+      - visualOffset: {x: -4.360008e-11, y: -0.00162, z: 1.8101297e-11}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 0.7924167}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.62275016, y: -0.000000054229176, z: 0.00000011920929}
+        - {x: -0.00000023841858, y: 1.0658143e-14, z: 1.5000002}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.7924167}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.6227501, y: 0.000000054229165, z: 0.00000015686452}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.2924166, y: 0.5}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.00000057559294, y: -2.7242135e-14, z: 1.5000002}
+        - {x: -0.6227502, y: -3.2765759e-15, z: 0}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+        - {x: -0.62275016, y: 0, z: 0}
+      - visualOffset: {x: 8.725894e-11, y: -0.0027000003, z: 3.6060713e-11}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.79336935}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: 0, y: 2.5468836e-14, z: 1.5000001}
+        - {x: 0.61989164, y: -0.00000005440588, z: 0.00000008940697}
+        - {x: -0.003450513, y: 0.000000071108595, z: -0.6213174}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.79336935}
+        position:
+        - {x: 0.00000029802322, y: -1.4342734e-14, z: 1.5000002}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 0.61989164, y: 0.000000054405856, z: 0.00000008028477}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        position:
+        - {x: 0.00000035762787, y: -2.0913472e-14, z: 1.5000001}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: -1.0658343, y: 0.00000002054855, z: -1.6802511}
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.6227502, y: -3.2765759e-15, z: 0}
+        - {x: -1.2455, y: 1.4388574e-15, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: -0.62275016, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+        - {x: -1.2455001, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.7066306, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.91326106, y: 0}
+        position:
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 1.0554829, y: 0.000000021024302, z: -1.6837015}
+        - {x: 1.2397832, y: 3.0807952e-15, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.91326106, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 1.2397832, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 0
+    controls: LMB
+    instruction: Fold the highlighted part towards the target.
+    angleBefore: 0
+    angleAfter: 180
+    verticalDrag: 0
+    adjustableAngle: 0
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 8
+    grabUV: {x: 0.09735462, y: 0.030159824}
+    grabPosition: {x: -1.2079359, y: 1.1544244e-15, z: -1.4095206}
+    targetPosition: {x: 1.1999586, y: 0.00000029968982, z: -1.4101738}
+    axisOrigin: {x: -0.003988743, y: 0.000000097218695, z: -1.4098473}
+    axisDirection: {x: 0.00027125265, y: -0.000000033499006, z: 1}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 1.2268941, y: -2.5312567, z: -3.1611066}
+    viewForward: {x: -0.28994676, y: 0.59820175, z: 0.74705136}
+    viewUp: {x: 0.93142956, y: -0.0029987097, z: 0.36390942}
+    activeCreases:
+    - fromUV: {x: 0.4974297, y: 0.9989329}
+      toUV: {x: 0, y: 0.5001531}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0, y: 0.99879795}
+      toUV: {x: 0.49742967, y: 0.9989329}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.0001531346, y: 0.5}
+      toUV: {x: 0.498933, y: 0.99742997}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.4989328, y: 0.9974295}
+      toUV: {x: 0.4987979, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0, y: 0.49984726}
+      toUV: {x: 0.0001531403, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    - fromUV: {x: 0.4987979, y: 0.5}
+      toUV: {x: 0.49866226, y: 0}
+      beforeAngle: 0
+      afterAngle: 180
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      - {x: 0, y: 0.7924167, z: 0.5, w: 1}
+      - {x: 0.49999988, y: 1, z: 0.084833324, w: 0}
+      - {x: 0.5, y: 1, z: 1, w: 0.79336935}
+      - {x: 0.91326106, y: 0, z: 0.50000006, w: 1}
+      - {x: 0.4974297, y: 0.9989329, z: 0, w: 0.50015306}
+      - {x: 0, y: 0.99879795, z: 0.49742967, w: 0.9989329}
+      - {x: 0.0001531346, y: 0.5, z: 0.49893302, w: 0.99742997}
+      - {x: 0, y: 0.49984726, z: 0.0001531403, w: 0.5}
+      - {x: 0.49893284, y: 0.9974295, z: 0.49866226, w: 0}
+      faces:
+      - visualOffset: {x: 4.2521536e-10, y: -0.004860001, z: -9.056267e-11}
+        uv:
+        - {x: 0, y: 0.5001531}
+        - {x: 0, y: 0.7924167}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.0037747638, y: 0.00000007082123, z: -0.620992}
+        - {x: 0.6155375, y: 0.00000020834813, z: -0.00033581257}
+        - {x: -0.003201513, y: 2.7876723e-10, z: 1.4922893}
+      - visualOffset: {x: -4.360008e-11, y: -0.00162, z: 1.8101297e-11}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 0.5001531}
+        - {x: 0.4974297, y: 0.9989329}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007076443, z: -0.620992}
+        - {x: -0.0032015482, y: -2.7876004e-10, z: 1.4922893}
+        - {x: -0.00000023841858, y: 1.0658143e-14, z: 1.5000002}
+      - visualOffset: {x: 4.7600246e-10, y: -0.0059400015, z: -1.8102378e-10}
+        uv:
+        - {x: 0, y: 0.7924167}
+        - {x: 0, y: 0.99879795}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: 0.61553746, y: 0.000000099889775, z: -0.00033581257}
+        - {x: -0.0036063148, y: 0.000000007477482, z: 0.00000023841858}
+        - {x: -0.0032015305, y: -2.7876723e-10, z: 1.4922895}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.99879795}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.003606321, y: 0.00000009250292, z: 0.00000026757607}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+        - {x: -0.0032015305, y: 2.7875846e-10, z: 1.4922894}
+      - visualOffset: {x: 3.3440697e-10, y: -0.004320001, z: -7.2448575e-11}
+        uv:
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0032015303, y: -7.1054274e-15, z: 1.49229}
+        - {x: 0.6155376, y: 0.00000015411896, z: -0.00033593178}
+        - {x: -0.003774776, y: 0.00000007079282, z: -0.620992}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.00000057559294, y: -2.7242135e-14, z: 1.5000002}
+        - {x: -0.0032015305, y: -2.711895e-14, z: 1.4922901}
+        - {x: -0.0037747517, y: 0.00000007079283, z: -0.620992}
+      - visualOffset: {x: 5.232009e-10, y: -0.0064800014, z: -2.1721551e-10}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: -0.003606318, y: 0.00000009998043, z: 0}
+        - {x: 0.6155375, y: 0.00000015411896, z: -0.00033593178}
+        - {x: -0.0032015278, y: 5.684342e-14, z: 1.4922886}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+        - {x: -0.003606318, y: 0, z: 0}
+        - {x: -0.0032015338, y: 0, z: 1.4922886}
+      - visualOffset: {x: 8.725894e-11, y: -0.0027000003, z: 3.6060713e-11}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.79336935}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: 0, y: 2.5468836e-14, z: 1.5000001}
+        - {x: 0.61989164, y: -0.00000005440588, z: 0.00000008940697}
+        - {x: -0.003450513, y: 0.000000071108595, z: -0.6213174}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.79336935}
+        position:
+        - {x: 0.00000029802322, y: -1.4342734e-14, z: 1.5000002}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 0.61989164, y: 0.000000054405856, z: 0.00000008028477}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        position:
+        - {x: 0.00000035762787, y: -2.0913472e-14, z: 1.5000001}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 3.3440697e-10, y: -0.004320001, z: -7.2448575e-11}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.49984726}
+        - {x: 0.0001531403, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 1.05771, y: 0.00000028484774, z: -1.6808271}
+        - {x: -0.0037749163, y: 0.00000007081457, z: -0.62164086}
+        - {x: -0.0037747638, y: 0.00000007079284, z: -0.620992}
+        - {x: 0.6155376, y: 0.00000015411896, z: -0.00033593178}
+        - {x: 1.2374736, y: 0.00000030903425, z: -1.5006735}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.49984726}
+        - {x: 0, y: 0.5}
+        - {x: 0.0001531403, y: 0.5}
+        position:
+        - {x: -0.0037749633, y: 0.00000007081456, z: -0.62164086}
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007079282, z: -0.620992}
+      - visualOffset: {x: 5.232009e-10, y: -0.0064800014, z: -2.1721551e-10}
+        uv:
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.49866226, y: 0}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 0.6155375, y: 0.00000015411896, z: -0.00033593178}
+        - {x: -0.0036063218, y: 0.00000009998043, z: 0}
+        - {x: -0.004013197, y: 0.00000020047746, z: -1.5}
+        - {x: 1.2374737, y: 0.00000030903425, z: -1.5006735}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        - {x: 0.49866226, y: 0}
+        position:
+        - {x: -0.0036063143, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+        - {x: -0.004013197, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.7066306, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.91326106, y: 0}
+        position:
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 1.0554829, y: 0.000000021024302, z: -1.6837015}
+        - {x: 1.2397832, y: 3.0807952e-15, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.91326106, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 1.2397832, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 9
+    controls: Alt
+    instruction: Hold Alt and move the mouse down to adjust the last fold.
+    angleBefore: 180
+    angleAfter: 172
+    verticalDrag: -1
+    adjustableAngle: 1
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 12
+    grabUV: {x: 0.09735462, y: 0.030159824}
+    grabPosition: {x: 1.1999586, y: 0.00000029968982, z: -1.4101738}
+    targetPosition: {x: 1.1882422, y: -0.1675567, z: -1.4101706}
+    axisOrigin: {x: -0.003988743, y: 0.000000097218695, z: -1.4098473}
+    axisDirection: {x: 0.00027125265, y: -0.000000033499006, z: 1}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 1.2268941, y: -2.5312567, z: -3.1611066}
+    viewForward: {x: -0.28994676, y: 0.59820175, z: 0.74705136}
+    viewUp: {x: 0.93142956, y: -0.0029987097, z: 0.36390942}
+    activeCreases:
+    - fromUV: {x: 0.4974297, y: 0.9989329}
+      toUV: {x: 0, y: 0.5001531}
+      beforeAngle: 180
+      afterAngle: 172.00003
+      newlyMarked: 0
+    - fromUV: {x: 0, y: 0.99879795}
+      toUV: {x: 0.49742967, y: 0.9989329}
+      beforeAngle: 180
+      afterAngle: 172.00003
+      newlyMarked: 0
+    - fromUV: {x: 0.0001531346, y: 0.5}
+      toUV: {x: 0.498933, y: 0.99742997}
+      beforeAngle: 180
+      afterAngle: 172.00003
+      newlyMarked: 0
+    - fromUV: {x: 0.4989328, y: 0.9974295}
+      toUV: {x: 0.4987979, y: 0.5}
+      beforeAngle: 180
+      afterAngle: 172.00003
+      newlyMarked: 0
+    - fromUV: {x: 0, y: 0.49984726}
+      toUV: {x: 0.0001531403, y: 0.5}
+      beforeAngle: 180
+      afterAngle: 172.00003
+      newlyMarked: 0
+    - fromUV: {x: 0.4987979, y: 0.5}
+      toUV: {x: 0.49866226, y: 0}
+      beforeAngle: 180
+      afterAngle: 172.00003
+      newlyMarked: 0
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      - {x: 0, y: 0.7924167, z: 0.5, w: 1}
+      - {x: 0.49999988, y: 1, z: 0.084833324, w: 0}
+      - {x: 0.5, y: 1, z: 1, w: 0.79336935}
+      - {x: 0.91326106, y: 0, z: 0.50000006, w: 1}
+      - {x: 0.4974297, y: 0.9989329, z: 0, w: 0.50015306}
+      - {x: 0, y: 0.99879795, z: 0.49742967, w: 0.9989329}
+      - {x: 0.0001531346, y: 0.5, z: 0.49893302, w: 0.99742997}
+      - {x: 0, y: 0.49984726, z: 0.0001531403, w: 0.5}
+      - {x: 0.49893284, y: 0.9974295, z: 0.49866226, w: 0}
+      faces:
+      - visualOffset: {x: 0.00022546023, y: 0.0016042348, z: -0.00000006103059}
+        uv:
+        - {x: 0, y: 0.5001531}
+        - {x: 0, y: 0.7924167}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.0037747638, y: 0.0000000708163, z: -0.620992}
+        - {x: 0.60951215, y: -0.086167924, z: -0.00033414364}
+        - {x: -0.003201513, y: -0.0000000021801299, z: 1.4922893}
+      - visualOffset: {x: -4.360008e-11, y: -0.00162, z: 1.8101297e-11}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 0.5001531}
+        - {x: 0.4974297, y: 0.9989329}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007076443, z: -0.620992}
+        - {x: -0.0032015482, y: -2.7876004e-10, z: 1.4922893}
+        - {x: -0.00000023841858, y: 1.0658143e-14, z: 1.5000002}
+      - visualOffset: {x: 0.0000751534, y: 0.00053474493, z: -0.000000020349557}
+        uv:
+        - {x: 0, y: 0.7924167}
+        - {x: 0, y: 0.99879795}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: 0.6095121, y: -0.08616803, z: -0.00033414364}
+        - {x: -0.0036063208, y: 0.000000007459917, z: 0.00000023841858}
+        - {x: -0.0032015305, y: -2.7856117e-10, z: 1.4922895}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.99879795}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.003606321, y: 0.00000009250292, z: 0.00000026757607}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+        - {x: -0.0032015305, y: 2.7875846e-10, z: 1.4922894}
+      - visualOffset: {x: 0.0003006136, y: 0.0021389797, z: -0.00000008139823}
+        uv:
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0032015303, y: -2.0520474e-11, z: 1.49229}
+        - {x: 0.6095122, y: -0.08616799, z: -0.00033426285}
+        - {x: -0.0037747757, y: 0.00000007247317, z: -0.620992}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.00000057559294, y: -2.7242135e-14, z: 1.5000002}
+        - {x: -0.0032015305, y: -2.711895e-14, z: 1.4922901}
+        - {x: -0.0037747517, y: 0.00000007079283, z: -0.620992}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: -0.003606311, y: 0.0000000994929, z: 0}
+        - {x: 0.60951215, y: -0.08616798, z: -0.00033426285}
+        - {x: -0.0032015278, y: -4.201013e-10, z: 1.4922886}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+        - {x: -0.003606318, y: 0, z: 0}
+        - {x: -0.0032015338, y: 0, z: 1.4922886}
+      - visualOffset: {x: 8.725894e-11, y: -0.0027000003, z: 3.6060713e-11}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.79336935}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: 0, y: 2.5468836e-14, z: 1.5000001}
+        - {x: 0.61989164, y: -0.00000005440588, z: 0.00000008940697}
+        - {x: -0.003450513, y: 0.000000071108595, z: -0.6213174}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.79336935}
+        position:
+        - {x: 0.00000029802322, y: -1.4342734e-14, z: 1.5000002}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 0.61989164, y: 0.000000054405856, z: 0.00000008028477}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        position:
+        - {x: 0.00000035762787, y: -2.0913472e-14, z: 1.5000001}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0.0003006136, y: 0.0021389797, z: -0.00000008139823}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.49984726}
+        - {x: 0.0001531403, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 1.0473772, y: -0.14776978, z: -1.6808243}
+        - {x: -0.0037749165, y: 0.00000006753491, z: -0.62164086}
+        - {x: -0.0037747638, y: 0.00000007078818, z: -0.620992}
+        - {x: 0.6095122, y: -0.08616799, z: -0.00033426285}
+        - {x: 1.2253917, y: -0.17278118, z: -1.5006702}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.49984726}
+        - {x: 0, y: 0.5}
+        - {x: 0.0001531403, y: 0.5}
+        position:
+        - {x: -0.0037749633, y: 0.00000007081456, z: -0.62164086}
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007079282, z: -0.620992}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.49866226, y: 0}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 0.60951215, y: -0.08616798, z: -0.00033426285}
+        - {x: -0.0036063148, y: 0.00000010001136, z: 0}
+        - {x: -0.004013183, y: 0.0000001994974, z: -1.5}
+        - {x: 1.2253919, y: -0.1727812, z: -1.5006702}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        - {x: 0.49866226, y: 0}
+        position:
+        - {x: -0.0036063143, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+        - {x: -0.004013197, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.7066306, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.91326106, y: 0}
+        position:
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 1.0554829, y: 0.000000021024302, z: -1.6837015}
+        - {x: 1.2397832, y: 3.0807952e-15, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.91326106, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 1.2397832, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 1
+    controls: Shift + LMB, then Alt
+    instruction: Fold along the marked line, then hold Alt to adjust the angle.
+    angleBefore: 0
+    angleAfter: 91
+    verticalDrag: 0
+    adjustableAngle: 1
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 14
+    grabUV: {x: 0.084833324, y: 0}
+    grabPosition: {x: 1.2253919, y: -0.1727812, z: -1.5006702}
+    targetPosition: {x: 0.5319405, y: -0.6966344, z: -1.6241239}
+    axisOrigin: {x: 0.6279942, y: -0.08882716, z: -1.6220291}
+    axisDirection: {x: 0.19529364, y: -0.027483996, z: -0.9803596}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: 2.0455463, y: -3.5983372, z: -0.87911415}
+    viewForward: {x: -0.48341548, y: 0.8503803, z: 0.20775735}
+    viewUp: {x: 0.7883253, y: 0.5260823, z: -0.31903124}
+    activeCreases:
+    - fromUV: {x: 0.48038822, y: 0.9918578}
+      toUV: {x: 0, y: 0.6716249}
+      beforeAngle: 0
+      afterAngle: 91.00001
+      newlyMarked: 1
+    - fromUV: {x: 0, y: 0.8949487}
+      toUV: {x: 0.4803882, y: 0.9918578}
+      beforeAngle: 0
+      afterAngle: 91.00001
+      newlyMarked: 1
+    - fromUV: {x: 0.17162485, y: 0.5}
+      toUV: {x: 0.491858, y: 0.9803886}
+      beforeAngle: 0
+      afterAngle: 91.00001
+      newlyMarked: 1
+    - fromUV: {x: 0.49185762, y: 0.9803877}
+      toUV: {x: 0.3949486, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 91.000015
+      newlyMarked: 1
+    - fromUV: {x: 0, y: 0.24254185}
+      toUV: {x: 0.17162485, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 91.000015
+      newlyMarked: 1
+    - fromUV: {x: 0.3949486, y: 0.5}
+      toUV: {x: 0.2940832, y: 0}
+      beforeAngle: 0
+      afterAngle: 91.000015
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      - {x: 0, y: 0.7924167, z: 0.5, w: 1}
+      - {x: 0.49999988, y: 1, z: 0.084833324, w: 0}
+      - {x: 0.5, y: 1, z: 1, w: 0.79336935}
+      - {x: 0.91326106, y: 0, z: 0.50000006, w: 1}
+      - {x: 0.4974297, y: 0.9989329, z: 0, w: 0.50015306}
+      - {x: 0, y: 0.99879795, z: 0.49742967, w: 0.9989329}
+      - {x: 0.0001531346, y: 0.5, z: 0.49893302, w: 0.99742997}
+      - {x: 0, y: 0.49984726, z: 0.0001531403, w: 0.5}
+      - {x: 0.49893284, y: 0.9974295, z: 0.49866226, w: 0}
+      - {x: 0.48038822, y: 0.9918578, z: 0, w: 0.6716249}
+      - {x: 0, y: 0.8949487, z: 0.4803882, w: 0.9918578}
+      - {x: 0, y: 0.24254185, z: 0.49185807, w: 0.9803887}
+      - {x: 0.4918576, y: 0.98038775, z: 0.2940832, w: 0}
+      faces:
+      - visualOffset: {x: 0.0015685544, y: -0.00024898452, z: 0.00031944583}
+        uv:
+        - {x: 0, y: 0.6716249}
+        - {x: 0, y: 0.7924167}
+        - {x: 0.48038822, y: 0.9918578}
+        position:
+        - {x: 0.35604227, y: -0.05055494, z: -0.25685048}
+        - {x: 0.26972252, y: -0.34285495, z: -0.060826182}
+        - {x: 0.017789543, y: -0.0029520392, z: 1.4411533}
+      - visualOffset: {x: 0.00022546023, y: 0.0016042348, z: -0.00000006103059}
+        uv:
+        - {x: 0, y: 0.5001531}
+        - {x: 0, y: 0.6716249}
+        - {x: 0.48038822, y: 0.9918578}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.0037747638, y: 0.0000000708163, z: -0.620992}
+        - {x: 0.35604227, y: -0.050554916, z: -0.25685042}
+        - {x: 0.017789494, y: -0.002952036, z: 1.4411534}
+        - {x: -0.003201513, y: -0.0000000021801299, z: 1.4922893}
+      - visualOffset: {x: -4.360008e-11, y: -0.00162, z: 1.8101297e-11}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 0.5001531}
+        - {x: 0.4974297, y: 0.9989329}
+        - {x: 0.5, y: 1}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007076443, z: -0.620992}
+        - {x: -0.0032015482, y: -2.7876004e-10, z: 1.4922893}
+        - {x: -0.00000023841858, y: 1.0658143e-14, z: 1.5000002}
+      - visualOffset: {x: 0.0005228515, y: -0.000082994826, z: 0.00010648194}
+        uv:
+        - {x: 0, y: 0.7924167}
+        - {x: 0, y: 0.8949487}
+        - {x: 0.4803882, y: 0.9918578}
+        position:
+        - {x: 0.26972243, y: -0.3428549, z: -0.060826182}
+        - {x: 0.30490947, y: -0.043358963, z: -0.00016796589}
+        - {x: 0.017789483, y: -0.0029520765, z: 1.4411535}
+      - visualOffset: {x: 0.0000751534, y: 0.00053474493, z: -0.000000020349557}
+        uv:
+        - {x: 0, y: 0.8949487}
+        - {x: 0, y: 0.99879795}
+        - {x: 0.4974297, y: 0.9989329}
+        - {x: 0.4803882, y: 0.9918578}
+        position:
+        - {x: 0.30490956, y: -0.043359, z: -0.00016801973}
+        - {x: -0.0036063208, y: 0.000000007459917, z: 0.00000023841858}
+        - {x: -0.0032015305, y: -2.7856117e-10, z: 1.4922895}
+        - {x: 0.017789496, y: -0.0029520406, z: 1.4411535}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.99879795}
+        - {x: 0, y: 1}
+        - {x: 0.5, y: 1}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.003606321, y: 0.00000009250292, z: 0.00000026757607}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023841858, y: -1.0658141e-14, z: 1.5000002}
+        - {x: -0.0032015305, y: 2.7875846e-10, z: 1.4922894}
+      - visualOffset: {x: 0.002091406, y: -0.0003319793, z: 0.00042592775}
+        uv:
+        - {x: 0.491858, y: 0.9803886}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.17162485, y: 0.5}
+        position:
+        - {x: 0.017789304, y: -0.0029520616, z: 1.4411545}
+        - {x: 0.2697225, y: -0.34285498, z: -0.0608263}
+        - {x: 0.35604224, y: -0.05055491, z: -0.25685048}
+      - visualOffset: {x: 0.0003006136, y: 0.0021389797, z: -0.00000008139823}
+        uv:
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.491858, y: 0.9803886}
+        - {x: 0.17162485, y: 0.5}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0032015303, y: -2.0520474e-11, z: 1.49229}
+        - {x: 0.017789315, y: -0.0029520132, z: 1.4411545}
+        - {x: 0.35604224, y: -0.05055495, z: -0.25685054}
+        - {x: -0.0037747757, y: 0.00000007247317, z: -0.620992}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.5, y: 1}
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.00000057559294, y: -2.7242135e-14, z: 1.5000002}
+        - {x: -0.0032015305, y: -2.711895e-14, z: 1.4922901}
+        - {x: -0.0037747517, y: 0.00000007079283, z: -0.620992}
+      - visualOffset: {x: 0, y: -0, z: 0}
+        uv:
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.49185762, y: 0.9803877}
+        position:
+        - {x: 0.3049096, y: -0.04335895, z: -0.00016820431}
+        - {x: 0.2697225, y: -0.34285492, z: -0.0608263}
+        - {x: 0.01778984, y: -0.002952151, z: 1.4411519}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.49185762, y: 0.9803877}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: -0.003606311, y: 0.0000000994929, z: 0}
+        - {x: 0.3049096, y: -0.043358933, z: -0.00016819818}
+        - {x: 0.017789844, y: -0.0029520877, z: 1.4411519}
+        - {x: -0.0032015278, y: -4.201013e-10, z: 1.4922886}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0, y: 0, z: 0}
+        - {x: -0.003606318, y: 0, z: 0}
+        - {x: -0.0032015338, y: 0, z: 1.4922886}
+      - visualOffset: {x: 8.725894e-11, y: -0.0027000003, z: 3.6060713e-11}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.79336935}
+        - {x: 1, y: 0.5}
+        position:
+        - {x: 0, y: 2.5468836e-14, z: 1.5000001}
+        - {x: 0.61989164, y: -0.00000005440588, z: 0.00000008940697}
+        - {x: -0.003450513, y: 0.000000071108595, z: -0.6213174}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.79336935}
+        position:
+        - {x: 0.00000029802322, y: -1.4342734e-14, z: 1.5000002}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 0.61989164, y: 0.000000054405856, z: 0.00000008028477}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        position:
+        - {x: 0.00000035762787, y: -2.0913472e-14, z: 1.5000001}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        position:
+        - {x: 0, y: 0, z: 1.5}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+      - visualOffset: {x: 0.002091406, y: -0.0003319793, z: 0.00042592775}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.24254185}
+        - {x: 0.17162485, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 0.5925638, y: -0.49134892, z: -1.7617937}
+        - {x: 0.5373246, y: -0.07606712, z: -1.1668746}
+        - {x: 0.35604224, y: -0.05055494, z: -0.25685048}
+        - {x: 0.2697225, y: -0.34285498, z: -0.0608263}
+        - {x: 0.5319406, y: -0.6966343, z: -1.6241239}
+      - visualOffset: {x: 0.0003006136, y: 0.0021389797, z: -0.00000008139823}
+        uv:
+        - {x: 0, y: 0.24254185}
+        - {x: 0, y: 0.49984726}
+        - {x: 0.0001531403, y: 0.5}
+        - {x: 0.17162485, y: 0.5}
+        position:
+        - {x: 0.53732467, y: -0.07606713, z: -1.1668746}
+        - {x: -0.0037749165, y: 0.00000006753491, z: -0.62164086}
+        - {x: -0.0037747638, y: 0.00000007078818, z: -0.620992}
+        - {x: 0.35604227, y: -0.05055495, z: -0.25685054}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.49984726}
+        - {x: 0, y: 0.5}
+        - {x: 0.0001531403, y: 0.5}
+        position:
+        - {x: -0.0037749633, y: 0.00000007081456, z: -0.62164086}
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007079282, z: -0.620992}
+      - visualOffset: {x: 0, y: -0, z: 0}
+        uv:
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.2940832, y: 0}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 0.2697225, y: -0.34285492, z: -0.0608263}
+        - {x: 0.3049096, y: -0.04335895, z: -0.00016820431}
+        - {x: 0.60375124, y: -0.08541542, z: -1.5003313}
+        - {x: 0.5319405, y: -0.6966344, z: -1.6241239}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.49866226, y: 0}
+        - {x: 0.2940832, y: 0}
+        position:
+        - {x: 0.3049096, y: -0.043358933, z: -0.00016819818}
+        - {x: -0.0036063148, y: 0.00000010001136, z: 0}
+        - {x: -0.004013183, y: 0.0000001994974, z: -1.5}
+        - {x: 0.60375124, y: -0.085415415, z: -1.5003313}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        - {x: 0.49866226, y: 0}
+        position:
+        - {x: -0.0036063143, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+        - {x: -0.004013197, y: 0, z: -1.5}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.7066306, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0}
+        - {x: 0.91326106, y: 0}
+        position:
+        - {x: 0.6198917, y: -4.1005627e-15, z: 0.000000029802322}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 1.0554829, y: 0.000000021024302, z: -1.6837015}
+        - {x: 1.2397832, y: 3.0807952e-15, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.91326106, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 0.61989164, y: 0, z: 0}
+        - {x: 1.2397832, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}
+  - action: 1
+    controls: Shift + LMB, then Alt
+    instruction: Fold along the marked line, then hold Alt to adjust the angle.
+    angleBefore: 0
+    angleAfter: 89.5
+    verticalDrag: 0
+    adjustableAngle: 1
+    hasGrabUV: 1
+    hasTarget: 1
+    hasAxis: 1
+    hasSecondAxis: 0
+    grabFace: 23
+    grabUV: {x: 0.8700789, y: 0}
+    grabPosition: {x: 1.1102368, y: 0, z: -1.5}
+    targetPosition: {x: 0.622048, y: 0.50218236, z: -1.5974448}
+    axisOrigin: {x: 0.6177503, y: 0, z: -1.5983026}
+    axisDirection: {x: -0.19574347, y: 0, z: 0.98065513}
+    secondAxisOrigin: {x: 0, y: 0, z: 0}
+    secondAxisDirection: {x: 0, y: 0, z: 0}
+    viewPosition: {x: -0.03105104, y: 4.041557, z: 1.2529905}
+    viewForward: {x: 0.0073381215, y: -0.95512456, z: -0.29611403}
+    viewUp: {x: 0.9739396, y: 0.07395607, z: -0.21441126}
+    activeCreases:
+    - fromUV: {x: 0.49919698, y: 0.99919695}
+      toUV: {x: 0.49962828, y: 0.9998457}
+      beforeAngle: 0
+      afterAngle: 89.50143
+      newlyMarked: 1
+    - fromUV: {x: 0.49962828, y: 0.9998457}
+      toUV: {x: 0.49885508, y: 1}
+      beforeAngle: 0
+      afterAngle: 89.50062
+      newlyMarked: 1
+    - fromUV: {x: 0.49984574, y: 0.9996285}
+      toUV: {x: 0.4991974, y: 0.99919736}
+      beforeAngle: 0
+      afterAngle: 89.49596
+      newlyMarked: 1
+    - fromUV: {x: 0.5, y: 0.99885476}
+      toUV: {x: 0.49984562, y: 0.9996282}
+      beforeAngle: 0
+      afterAngle: 89.49504
+      newlyMarked: 1
+    - fromUV: {x: 1, y: 0.66729695}
+      toUV: {x: 0.50080335, y: 0.99919665}
+      beforeAngle: 0
+      afterAngle: 89.49999
+      newlyMarked: 1
+    - fromUV: {x: 0.5011458, y: 1}
+      toUV: {x: 1, y: 0.9004261}
+      beforeAngle: 0
+      afterAngle: 89.50001
+      newlyMarked: 1
+    - fromUV: {x: 0.5008037, y: 0.9991963}
+      toUV: {x: 0.832703, y: 0.5}
+      beforeAngle: 0
+      afterAngle: 89.500015
+      newlyMarked: 1
+    - fromUV: {x: 0.59957385, y: 0.5}
+      toUV: {x: 0.5, y: 0.9988547}
+      beforeAngle: 0
+      afterAngle: 89.5
+      newlyMarked: 1
+    - fromUV: {x: 0.832703, y: 0.5}
+      toUV: {x: 1, y: 0.24837533}
+      beforeAngle: 0
+      afterAngle: 89.5
+      newlyMarked: 1
+    - fromUV: {x: 0.6993762, y: 0}
+      toUV: {x: 0.59957385, y: 0.49999994}
+      beforeAngle: 0
+      afterAngle: 89.5
+      newlyMarked: 1
+    afterState:
+      layerSpacing: 0.00054000004
+      creases:
+      - {x: 1, y: 0.5, z: 0, w: 0.5}
+      - {x: 0.5, y: 1, z: 0.5, w: 0}
+      - {x: 0.5, y: 1, z: 0.000000029802322, w: 0.5}
+      - {x: 1, y: 0.5, z: 0.5, w: 1}
+      - {x: 0, y: 0.7924167, z: 0.5, w: 1}
+      - {x: 0.49999988, y: 1, z: 0.084833324, w: 0}
+      - {x: 0.5, y: 1, z: 1, w: 0.79336935}
+      - {x: 0.91326106, y: 0, z: 0.50000006, w: 1}
+      - {x: 0.4974297, y: 0.9989329, z: 0, w: 0.50015306}
+      - {x: 0, y: 0.99879795, z: 0.49742967, w: 0.9989329}
+      - {x: 0.0001531346, y: 0.5, z: 0.49893302, w: 0.99742997}
+      - {x: 0, y: 0.49984726, z: 0.0001531403, w: 0.5}
+      - {x: 0.49893284, y: 0.9974295, z: 0.49866226, w: 0}
+      - {x: 0.48038822, y: 0.9918578, z: 0, w: 0.6716249}
+      - {x: 0, y: 0.8949487, z: 0.4803882, w: 0.9918578}
+      - {x: 0, y: 0.24254185, z: 0.49185807, w: 0.9803887}
+      - {x: 0.4918576, y: 0.98038775, z: 0.2940832, w: 0}
+      - {x: 0.49919698, y: 0.99919695, z: 0.49962828, w: 0.9998457}
+      - {x: 0.49962828, y: 0.9998457, z: 0.49885508, w: 1}
+      - {x: 0.49984574, y: 0.9996285, z: 0.4991974, w: 0.99919736}
+      - {x: 1, y: 0.66729695, z: 0.50080335, w: 0.99919665}
+      - {x: 0.5011458, y: 1, z: 1, w: 0.9004261}
+      - {x: 0.5008037, y: 0.9991963, z: 1, w: 0.2483753}
+      - {x: 0.6993762, y: 0, z: 0.49984568, w: 0.999628}
+      faces:
+      - visualOffset: {x: 0.0015685544, y: -0.00024898452, z: 0.00031944583}
+        uv:
+        - {x: 0, y: 0.6716249}
+        - {x: 0, y: 0.7924167}
+        - {x: 0.48038822, y: 0.9918578}
+        position:
+        - {x: 0.35604227, y: -0.05055494, z: -0.25685048}
+        - {x: 0.26972252, y: -0.34285495, z: -0.060826182}
+        - {x: 0.017789543, y: -0.0029520392, z: 1.4411533}
+      - visualOffset: {x: 0.00022546023, y: 0.0016042348, z: -0.00000006103059}
+        uv:
+        - {x: 0, y: 0.5001531}
+        - {x: 0, y: 0.6716249}
+        - {x: 0.48038822, y: 0.9918578}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.0037747638, y: 0.0000000708163, z: -0.620992}
+        - {x: 0.35604227, y: -0.050554916, z: -0.25685042}
+        - {x: 0.017789494, y: -0.002952036, z: 1.4411534}
+        - {x: -0.003201513, y: -0.0000000021801299, z: 1.4922893}
+      - visualOffset: {x: 0.0015886008, y: -0.000014137047, z: 0.00031709237}
+        uv:
+        - {x: 0.49962828, y: 0.9998457}
+        - {x: 0.5, y: 1}
+        - {x: 0.49919698, y: 0.99919695}
+        position:
+        - {x: -0.0004631877, y: -0.000000048440757, z: 1.4988849}
+        - {x: -0.00065380335, y: 0.00067229505, z: 1.4998698}
+        - {x: -0.0000057816505, y: -0.000000013675004, z: 1.4965932}
+      - visualOffset: {x: -4.360008e-11, y: -0.00162, z: 1.8101297e-11}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0, y: 0.5001531}
+        - {x: 0.4974297, y: 0.9989329}
+        - {x: 0.49962828, y: 0.9998457}
+        - {x: 0.49919698, y: 0.99919695}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007076443, z: -0.620992}
+        - {x: -0.0032015482, y: -2.7876004e-10, z: 1.4922893}
+        - {x: -0.00046323132, y: -4.0306855e-11, z: 1.498885}
+        - {x: -0.000005779675, y: 1.1376851e-10, z: 1.4965932}
+      - visualOffset: {x: 0.0005228515, y: -0.000082994826, z: 0.00010648194}
+        uv:
+        - {x: 0, y: 0.7924167}
+        - {x: 0, y: 0.8949487}
+        - {x: 0.4803882, y: 0.9918578}
+        position:
+        - {x: 0.26972243, y: -0.3428549, z: -0.060826182}
+        - {x: 0.30490947, y: -0.043358963, z: -0.00016796589}
+        - {x: 0.017789483, y: -0.0029520765, z: 1.4411535}
+      - visualOffset: {x: 0.0000751534, y: 0.00053474493, z: -0.000000020349557}
+        uv:
+        - {x: 0, y: 0.8949487}
+        - {x: 0, y: 0.99879795}
+        - {x: 0.4974297, y: 0.9989329}
+        - {x: 0.4803882, y: 0.9918578}
+        position:
+        - {x: 0.30490956, y: -0.043359, z: -0.00016801973}
+        - {x: -0.0036063208, y: 0.000000007459917, z: 0.00000023841858}
+        - {x: -0.0032015305, y: -2.7856117e-10, z: 1.4922895}
+        - {x: 0.017789496, y: -0.0029520406, z: 1.4411535}
+      - visualOffset: {x: 0.00052953366, y: -0.0000047123362, z: 0.00010569746}
+        uv:
+        - {x: 0.49885508, y: 1}
+        - {x: 0.5, y: 1}
+        - {x: 0.49962828, y: 0.9998457}
+        position:
+        - {x: -0.00000023841858, y: 0.000000008733847, z: 1.4965656}
+        - {x: -0.00065380335, y: 0.00067229505, z: 1.4998698}
+        - {x: -0.0004631877, y: -0.000000048440054, z: 1.4988849}
+      - visualOffset: {x: 0, y: -0.00054000004, z: 0}
+        uv:
+        - {x: 0, y: 0.99879795}
+        - {x: 0, y: 1}
+        - {x: 0.49885508, y: 1}
+        - {x: 0.49962828, y: 0.9998457}
+        - {x: 0.4974297, y: 0.9989329}
+        position:
+        - {x: -0.003606321, y: 0.00000009250292, z: 0.00000026757607}
+        - {x: -0.00000011920929, y: 0.00000009272585, z: 0.0000002682209}
+        - {x: -0.00000023814562, y: 2.1231594e-10, z: 1.4965655}
+        - {x: -0.0004632288, y: 4.030663e-11, z: 1.498885}
+        - {x: -0.0032015305, y: 2.7875846e-10, z: 1.4922894}
+      - visualOffset: {x: 0.002091406, y: -0.0003319793, z: 0.00042592775}
+        uv:
+        - {x: 0.491858, y: 0.9803886}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.17162485, y: 0.5}
+        position:
+        - {x: 0.017789304, y: -0.0029520616, z: 1.4411545}
+        - {x: 0.2697225, y: -0.34285498, z: -0.0608263}
+        - {x: 0.35604224, y: -0.05055491, z: -0.25685048}
+      - visualOffset: {x: 0.0003006136, y: 0.0021389797, z: -0.00000008139823}
+        uv:
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.491858, y: 0.9803886}
+        - {x: 0.17162485, y: 0.5}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0032015303, y: -2.0520474e-11, z: 1.49229}
+        - {x: 0.017789315, y: -0.0029520132, z: 1.4411545}
+        - {x: 0.35604224, y: -0.05055495, z: -0.25685054}
+        - {x: -0.0037747757, y: 0.00000007247317, z: -0.620992}
+      - visualOffset: {x: 0.0021181346, y: -0.000018849345, z: 0.00042278983}
+        uv:
+        - {x: 0.4991974, y: 0.99919736}
+        - {x: 0.5, y: 1}
+        - {x: 0.49984574, y: 0.9996285}
+        position:
+        - {x: -0.0000061392784, y: 0.000000008965565, z: 1.4965951}
+        - {x: -0.00065380335, y: 0.00067194435, z: 1.4998698}
+        - {x: -0.0004633665, y: 0.00000003311153, z: 1.4988856}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.5}
+        - {x: 0.4991974, y: 0.99919736}
+        - {x: 0.49984574, y: 0.9996285}
+        - {x: 0.49893302, y: 0.99742997}
+        - {x: 0.0001531346, y: 0.5}
+        position:
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0000061133474, y: 1.13669886e-10, z: 1.496595}
+        - {x: -0.0004633292, y: -2.7224327e-14, z: 1.4988856}
+        - {x: -0.0032015305, y: -2.711895e-14, z: 1.4922901}
+        - {x: -0.0037747517, y: 0.00000007079283, z: -0.620992}
+      - visualOffset: {x: 0, y: -0, z: 0}
+        uv:
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.49185762, y: 0.9803877}
+        position:
+        - {x: 0.3049096, y: -0.04335895, z: -0.00016820431}
+        - {x: 0.2697225, y: -0.34285492, z: -0.0608263}
+        - {x: 0.01778984, y: -0.002952151, z: 1.4411519}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.49185762, y: 0.9803877}
+        - {x: 0.4989328, y: 0.9974295}
+        position:
+        - {x: -0.003606311, y: 0.0000000994929, z: 0}
+        - {x: 0.3049096, y: -0.043358933, z: -0.00016819818}
+        - {x: 0.017789844, y: -0.0029520877, z: 1.4411519}
+        - {x: -0.0032015278, y: -4.201013e-10, z: 1.4922886}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5, y: 0.99885476}
+        - {x: 0.49984562, y: 0.9996282}
+        position:
+        - {x: -0.00065374374, y: 0.0006724822, z: 1.4998696}
+        - {x: 0.000000059604645, y: -0.00000003747312, z: 1.4965641}
+        - {x: -0.0004631281, y: -0.00000002487586, z: 1.4988844}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.99885476}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.4989328, y: 0.9974295}
+        - {x: 0.49984562, y: 0.9996282}
+        position:
+        - {x: 0, y: 0, z: 1.4965643}
+        - {x: 0, y: 0, z: 0}
+        - {x: -0.003606318, y: 0, z: 0}
+        - {x: -0.0032015338, y: 0, z: 1.4922886}
+        - {x: -0.00046312166, y: 0, z: 1.4988844}
+      - visualOffset: {x: 0.0026476684, y: -0.00002356159, z: 0.0005284873}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 1, y: 0.79336935}
+        - {x: 1, y: 0.66729695}
+        - {x: 0.50080335, y: 0.99919665}
+        position:
+        - {x: -0.00065380335, y: 0.0006725288, z: 1.4998698}
+        - {x: 0.31372258, y: 0.31494528, z: -0.061112642}
+        - {x: 0.3520168, y: -0.000000014848059, z: -0.2670046}
+        - {x: -0.0000054836273, y: -0.000000059880115, z: 1.4965918}
+      - visualOffset: {x: 8.725894e-11, y: -0.0027000003, z: 3.6060713e-11}
+        uv:
+        - {x: 1, y: 0.66729695}
+        - {x: 1, y: 0.5}
+        - {x: 0.50080335, y: 0.99919665}
+        position:
+        - {x: 0.3520168, y: -4.673373e-10, z: -0.26700464}
+        - {x: -0.003450513, y: 0.000000071108595, z: -0.6213174}
+        - {x: -0.000005543743, y: 1.14271564e-10, z: 1.4965919}
+      - visualOffset: {x: 0.0010590673, y: -0.0000094246725, z: 0.00021139492}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5011458, y: 1}
+        - {x: 1, y: 0.9004261}
+        - {x: 1, y: 0.79336935}
+        position:
+        - {x: -0.00065380335, y: 0.0006728211, z: 1.4998696}
+        - {x: 0.00000029802322, y: -0.000000025227006, z: 1.4965627}
+        - {x: 0.2987213, y: -0.000000023039844, z: 0.00000011920929}
+        - {x: 0.31372246, y: 0.31494528, z: -0.06111276}
+      - visualOffset: {x: 0, y: -0.0010800001, z: 0}
+        uv:
+        - {x: 0.5011458, y: 1}
+        - {x: 1, y: 1}
+        - {x: 1, y: 0.9004261}
+        position:
+        - {x: 0.0000002967939, y: 2.1247804e-10, z: 1.4965628}
+        - {x: -0.00000023841858, y: 0.000000092725855, z: 0.00000017881393}
+        - {x: 0.29872137, y: 0.00000007425971, z: 0.00000013133341}
+      - visualOffset: {x: 0.0037067363, y: -0.00003298636, z: 0.00073988235}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.5008037, y: 0.9991963}
+        - {x: 0.832703, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        position:
+        - {x: -0.00065380335, y: 0.0006728795, z: 1.4998696}
+        - {x: -0.0000051259995, y: -0.00000003585358, z: 1.4965901}
+        - {x: 0.35201678, y: 0.000000014647376, z: -0.2670046}
+        - {x: 0.31372255, y: 0.3149453, z: -0.06111288}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.5008037, y: 0.9991963}
+        - {x: 1, y: 0.5}
+        - {x: 0.832703, y: 0.5}
+        position:
+        - {x: -0.0000051899037, y: 1.1428363e-10, z: 1.4965901}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 0.35201684, y: 0.00000003055818, z: -0.26700464}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 1}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.59957385, y: 0.5}
+        - {x: 0.5, y: 0.99885476}
+        position:
+        - {x: -0.00065374374, y: 0.0006724822, z: 1.4998696}
+        - {x: 0.31372255, y: 0.31494525, z: -0.06111276}
+        - {x: 0.29872143, y: -0.000000017796738, z: 0}
+        - {x: 0.000000059604645, y: -0.00000003747312, z: 1.4965641}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.59957385, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0.99885476}
+        position:
+        - {x: 0.2987214, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: 1.4965643}
+      - visualOffset: {x: 0.002091406, y: -0.0003319793, z: 0.00042592775}
+        uv:
+        - {x: 0, y: 0}
+        - {x: 0, y: 0.24254185}
+        - {x: 0.17162485, y: 0.5}
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 0.5925638, y: -0.49134892, z: -1.7617937}
+        - {x: 0.5373246, y: -0.07606712, z: -1.1668746}
+        - {x: 0.35604224, y: -0.05055494, z: -0.25685048}
+        - {x: 0.2697225, y: -0.34285498, z: -0.0608263}
+        - {x: 0.5319406, y: -0.6966343, z: -1.6241239}
+      - visualOffset: {x: 0.0003006136, y: 0.0021389797, z: -0.00000008139823}
+        uv:
+        - {x: 0, y: 0.24254185}
+        - {x: 0, y: 0.49984726}
+        - {x: 0.0001531403, y: 0.5}
+        - {x: 0.17162485, y: 0.5}
+        position:
+        - {x: 0.53732467, y: -0.07606713, z: -1.1668746}
+        - {x: -0.0037749165, y: 0.00000006753491, z: -0.62164086}
+        - {x: -0.0037747638, y: 0.00000007078818, z: -0.620992}
+        - {x: 0.35604227, y: -0.05055495, z: -0.25685054}
+      - visualOffset: {x: 0, y: -0.0021600001, z: 0}
+        uv:
+        - {x: 0, y: 0.49984726}
+        - {x: 0, y: 0.5}
+        - {x: 0.0001531403, y: 0.5}
+        position:
+        - {x: -0.0037749633, y: 0.00000007081456, z: -0.62164086}
+        - {x: -0.0034504328, y: 0.00000007082992, z: -0.6213174}
+        - {x: -0.0037747638, y: 0.00000007079282, z: -0.620992}
+      - visualOffset: {x: 0, y: -0, z: 0}
+        uv:
+        - {x: 0.2924166, y: 0.5}
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.2940832, y: 0}
+        - {x: 0.084833324, y: 0}
+        position:
+        - {x: 0.2697225, y: -0.34285492, z: -0.0608263}
+        - {x: 0.3049096, y: -0.04335895, z: -0.00016820431}
+        - {x: 0.60375124, y: -0.08541542, z: -1.5003313}
+        - {x: 0.5319405, y: -0.6966344, z: -1.6241239}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.3949486, y: 0.5}
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.49866226, y: 0}
+        - {x: 0.2940832, y: 0}
+        position:
+        - {x: 0.3049096, y: -0.043358933, z: -0.00016819818}
+        - {x: -0.0036063148, y: 0.00000010001136, z: 0}
+        - {x: -0.004013183, y: 0.0000001994974, z: -1.5}
+        - {x: 0.60375124, y: -0.085415415, z: -1.5003313}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.4987979, y: 0.5}
+        - {x: 0.5, y: 0.5}
+        - {x: 0.5, y: 0}
+        - {x: 0.49866226, y: 0}
+        position:
+        - {x: -0.0036063143, y: 0, z: 0}
+        - {x: 0, y: 0, z: 0}
+        - {x: 0, y: 0, z: -1.5}
+        - {x: -0.004013197, y: 0, z: -1.5}
+      - visualOffset: {x: 0.0037067363, y: -0.00003298636, z: 0.00073988235}
+        uv:
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.832703, y: 0.5}
+        - {x: 1, y: 0.24837533}
+        - {x: 1, y: 0}
+        - {x: 0.91326106, y: 0}
+        position:
+        - {x: 0.31372255, y: 0.3149453, z: -0.06111288}
+        - {x: 0.3520168, y: -0.000000008686176, z: -0.26700473}
+        - {x: 0.52945685, y: 0.00000002941544, z: -1.1559615}
+        - {x: 0.6544456, y: 0.41253272, z: -1.7637504}
+        - {x: 0.62809885, y: 0.62921786, z: -1.6220951}
+      - visualOffset: {x: 0, y: -0.0037800008, z: 0}
+        uv:
+        - {x: 0.832703, y: 0.5}
+        - {x: 1, y: 0.5}
+        - {x: 1, y: 0.24837533}
+        position:
+        - {x: 0.35201684, y: 0.000000030558184, z: -0.26700467}
+        - {x: -0.0034507513, y: 0.00000007110862, z: -0.6213175}
+        - {x: 0.5294569, y: 0.00000004590372, z: -1.1559615}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.59957385, y: 0.5}
+        - {x: 0.7066306, y: 0.5}
+        - {x: 0.91326106, y: 0}
+        - {x: 0.6993762, y: 0}
+        position:
+        - {x: 0.29872143, y: 0.00000001142795, z: 0}
+        - {x: 0.31372255, y: 0.31494525, z: -0.06111276}
+        - {x: 0.62809885, y: 0.62921786, z: -1.6220951}
+        - {x: 0.5981286, y: 7.7503515e-10, z: -1.5}
+      - visualOffset: {x: 0, y: 0, z: 0}
+        uv:
+        - {x: 0.5, y: 0.5}
+        - {x: 0.59957385, y: 0.5}
+        - {x: 0.6993762, y: 0}
+        - {x: 0.5, y: 0}
+        position:
+        - {x: 0, y: 0, z: 0}
+        - {x: 0.29872143, y: 0, z: 0}
+        - {x: 0.5981286, y: 0, z: -1.5}
+        - {x: 0, y: 0, z: -1.5}

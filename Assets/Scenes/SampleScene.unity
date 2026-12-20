@@ -924,6 +924,8 @@ GameObject:
   - component: {fileID: 1727994440}
   - component: {fileID: 1727994439}
   - component: {fileID: 1727994443}
+  - component: {fileID: 1727994444}
+  - component: {fileID: 1727994445}
   m_Layer: 0
   m_Name: Paper
   m_TagString: Untagged
@@ -950,6 +952,8 @@ MonoBehaviour:
   edgeMaterial: {fileID: 2100000, guid: 3a37b1ee7eaac734499975c60eecbadf, type: 2}
   outlineMaterial: {fileID: 0}
   outlineWidth: 0.01
+  paperColor: 3
+  coloredSideUp: 1
   creaseWidth: 0.005
 --- !u!23 &1727994440
 MeshRenderer:
@@ -1037,10 +1041,49 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PaperController
   viewCamera: {fileID: 330585545}
   edgeGrabPixels: 24
+  cornerGrabPixels: 12
+  enableSnapping: 1
+  snapPixels: 20
   foldAngle: 180
   minimumDrag: 0.035
   fullAngleDrag: 0.35
   angleSensitivity: 0.5
+  showSelectionHints: 1
+--- !u!114 &1727994444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1727994438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 829990343e069b0479fb97a7b2984c14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaperInstructionRecorder
+  figure: 3
+--- !u!114 &1727994445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1727994438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c298bf10aa36c1a4184616a1ae31f705, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaperInstructionPlayer
+  instruction: {fileID: 0}
+  heart: {fileID: 11400000, guid: 6198188ed9553394cbb228c07f1abe8d, type: 2}
+  penguin: {fileID: 11400000, guid: 32fd659b94f60af4b9a5f3196263f493, type: 2}
+  airplane: {fileID: 11400000, guid: 6be556debb5e06644b5bf39fb7a11b8a, type: 2}
+  fox: {fileID: 11400000, guid: d37b31912a96fc14995b4c62976b6fa2, type: 2}
+  showMenuOnStart: 1
+  showGuide: 1
+  logGradeBreakdown: 1
+  uiScale: 0.88
+  legacyCanvasToHide: {fileID: 1565195252}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

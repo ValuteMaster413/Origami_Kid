@@ -10,7 +10,58 @@ public sealed class PaperRenderer : MonoBehaviour
     [SerializeField] private Material frontMaterial, backMaterial, edgeMaterial;
     [SerializeField] private Material outlineMaterial;
     [SerializeField, Min(0)] private float outlineWidth = .0015f;
+    [Header("Paper colour")]
+    [SerializeField] private PaperColor paperColor=PaperColor.Pink;
+    [SerializeField] private bool coloredSideUp=true;
     private Material outlineFallback;
+    private MeshRenderer surfaceRenderer;
+    private MaterialPropertyBlock colorBlock;
+    private PaperColor appliedColor;
+    private bool appliedSide,colorsApplied;
+    private static readonly int BaseColorId=Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId=Shader.PropertyToID("_Color");
+
+    public PaperColor SelectedColor=>paperColor;
+    public bool ColoredSideUp=>coloredSideUp;
+
+    // Ready for Unity UI buttons/dropdown. No mesh rebuild or geometry changes.
+    public void SetPaperColor(PaperColor value)
+    {paperColor=value;ApplyPaperColors();}
+    public void SetPaperColorIndex(int index)
+    {SetPaperColor((PaperColor)Mathf.Clamp(index,0,3));}
+    public void SetColoredSideUp(bool value)
+    {coloredSideUp=value;ApplyPaperColors();}
+    public void SetPink()=>SetPaperColor(PaperColor.Pink);
+    public void SetBlue()=>SetPaperColor(PaperColor.Blue);
+    public void SetGreen()=>SetPaperColor(PaperColor.Green);
+    public void SetOrange()=>SetPaperColor(PaperColor.Orange);
+
+    private void ApplyPaperColors()
+    {
+        if(!surfaceRenderer)return;
+        var materials=surfaceRenderer.sharedMaterials;
+        if(materials.Length<2)return;
+        if(colorBlock==null)colorBlock=new MaterialPropertyBlock();
+        Color tint=PaperPalette.Get(paperColor);
+        for(int i=0;i<2;i++)
+        {
+            if(!materials[i])continue;
+            Color color=(i==0)==coloredSideUp?tint:Color.white;
+            colorBlock.Clear();
+            surfaceRenderer.GetPropertyBlock(colorBlock,i);
+            if(materials[i].HasProperty(BaseColorId))colorBlock.SetColor(BaseColorId,color);
+            if(materials[i].HasProperty(ColorId))colorBlock.SetColor(ColorId,color);
+            surfaceRenderer.SetPropertyBlock(colorBlock,i);
+        }
+        colorsApplied=true;appliedColor=paperColor;appliedSide=coloredSideUp;
+    }
+
+    private void Update()
+    {
+        // Also react to Inspector edits in Play Mode, without touching shared
+        // material assets or recolouring outline/edge submeshes.
+        if(!colorsApplied||appliedColor!=paperColor||appliedSide!=coloredSideUp)ApplyPaperColors();
+    }
     private IReadOnlyList<Vector4> creases = new List<Vector4>();
     [SerializeField, Min(0)] private float creaseWidth = .0008f;
     public void SetCreases(IReadOnlyList<Vector4> value) { creases=value; }
@@ -29,8 +80,10 @@ public sealed class PaperRenderer : MonoBehaviour
             if (shader) fallback = new Material(shader) { color = new Color(.95f,.9f,.8f) };
         }
         if (!outlineMaterial) { var shader = Shader.Find("Universal Render Pipeline/Lit"); if(shader) outlineFallback = new Material(shader) { color = new Color(.32f,.28f,.23f) }; }
-        GetComponent<MeshRenderer>().sharedMaterials = new[] {frontMaterial ? frontMaterial : fallback, backMaterial ? backMaterial : fallback, edgeMaterial ? edgeMaterial : fallback, outlineMaterial ? outlineMaterial : outlineFallback};
-        Render(new PaperModel(paperSize));
+        surfaceRenderer=GetComponent<MeshRenderer>();
+        surfaceRenderer.sharedMaterials = new[] {frontMaterial ? frontMaterial : fallback, backMaterial ? backMaterial : fallback, edgeMaterial ? edgeMaterial : fallback, outlineMaterial ? outlineMaterial : outlineFallback};
+        Render(new PaperModel(paperSize,LayerSpacing));
+        ApplyPaperColors();
     }
     public void Render(PaperModel model)
     {
