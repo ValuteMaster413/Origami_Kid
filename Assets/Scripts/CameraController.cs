@@ -16,15 +16,53 @@ public sealed class CameraController : MonoBehaviour
     private float currentYaw, currentPitch, currentDistance;
     private float defaultYaw, defaultPitch, defaultDistance;
     private bool defaultsCaptured;
+    [SerializeField, Min(.01f)] private float paperRotationSensitivity = .35f;
+    private bool rotatingPaper;
+    private Quaternion defaultPaperRotation;
+    private MeshFilter paperMesh;
+    private Camera viewCamera;
+
+    private bool HitsPaper(Vector2 cursor)
+    {
+        if (!paperMesh || !paperMesh.sharedMesh) return false;
+        Ray ray = viewCamera.ScreenPointToRay(cursor);
+        var mesh = paperMesh.sharedMesh;
+        var vertices = mesh.vertices;
+        Vector3 o = target.InverseTransformPoint(ray.origin);
+        Vector3 d = target.InverseTransformVector(ray.direction);
+        // Test actual rendered surfaces, not the rectangular bounds.
+        for (int sub = 0; sub < Mathf.Min(2, mesh.subMeshCount); sub++)
+        {
+            var triangles = mesh.GetTriangles(sub);
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                Vector3 a = vertices[triangles[i]], e1 = vertices[triangles[i+1]]-a, e2 = vertices[triangles[i+2]]-a;
+                Vector3 h = Vector3.Cross(d,e2);
+                float det = Vector3.Dot(e1,h);
+                if (Mathf.Abs(det)<1e-10f) continue;
+                Vector3 s = o-a;
+                float u = Vector3.Dot(s,h)/det;
+                if (u<0 || u>1) continue;
+                Vector3 q = Vector3.Cross(s,e1);
+                float v = Vector3.Dot(d,q)/det;
+                if (v>=0 && u+v<=1 && Vector3.Dot(e2,q)/det>0) return true;
+            }
+        }
+        return false;
+    }
     private float MinimumPitch => allowBelowPaper ? -89f : Mathf.Clamp(minPitch, -89f, 89f);
     private float MaximumPitch => Mathf.Clamp(maxPitch, MinimumPitch, 89f);
 
     private void OnEnable()
     {
+        viewCamera = GetComponent<Camera>();
+        paperMesh = target ? target.GetComponent<MeshFilter>() : null;
+        rotatingPaper = false;
         pitch = Mathf.Clamp(pitch, MinimumPitch, MaximumPitch);
         distance = Mathf.Clamp(distance, minDistance, maxDistance);
         if (!defaultsCaptured)
         {
+            defaultPaperRotation = target ? target.rotation : Quaternion.identity;
             defaultYaw = yaw;
             defaultPitch = pitch;
             defaultDistance = distance;
@@ -44,11 +82,23 @@ public sealed class CameraController : MonoBehaviour
         }
         else if (mouse != null)
         {
+            if (mouse.middleButton.wasPressedThisFrame)
+                rotatingPaper = !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) && HitsPaper(mouse.position.ReadValue());
+            if (!mouse.middleButton.isPressed) rotatingPaper = false;
             if (mouse.middleButton.isPressed && !mouse.middleButton.wasPressedThisFrame)
             {
                 Vector2 delta = mouse.delta.ReadValue();
-                yaw += delta.x * rotationSensitivity;
-                pitch = Mathf.Clamp(pitch - delta.y * rotationSensitivity, MinimumPitch, MaximumPitch);
+                if (rotatingPaper && target)
+                {
+                    Quaternion horizontal = Quaternion.AngleAxis(-delta.x * paperRotationSensitivity, transform.up);
+                    Quaternion vertical = Quaternion.AngleAxis(delta.y * paperRotationSensitivity, transform.right);
+                    target.rotation = horizontal * vertical * target.rotation;
+                }
+                else
+                {
+                    yaw += delta.x * rotationSensitivity;
+                    pitch = Mathf.Clamp(pitch - delta.y * rotationSensitivity, MinimumPitch, MaximumPitch);
+                }
             }
             float scroll = mouse.scroll.ReadValue().y;
             distance = Mathf.Clamp(distance * Mathf.Exp(-scroll / 120f * zoomSensitivity * zoomMultiplier), minDistance, maxDistance);
@@ -63,6 +113,8 @@ public sealed class CameraController : MonoBehaviour
     public void ResetView()
     {
         if (!defaultsCaptured) return;
+        if (target) target.rotation = defaultPaperRotation;
+        rotatingPaper = false;
         yaw = defaultYaw;
         pitch = Mathf.Clamp(defaultPitch, MinimumPitch, MaximumPitch);
         distance = Mathf.Clamp(defaultDistance, minDistance, maxDistance);

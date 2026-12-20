@@ -57,6 +57,41 @@ public static class FoldSolver
         Vector3 origin, Vector3 axis, Vector3 side, float degrees, bool allLayers,
         out PaperModel result)
     {
+        return SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,null,out result);
+    }
+    // Only the commit path asks for material crease intervals. Preview uses
+    // the same solver without constructing the extra adjacency graph.
+    internal static bool TryConnectedFoldMarked(PaperModel model,int seed,Vector3 grab,
+        Vector3 origin,Vector3 axis,Vector3 side,float degrees,bool allLayers,
+        out PaperModel result,out List<Vector4> created)
+    {
+        created=new List<Vector4>();
+        return SolveConnected(model,seed,grab,origin,axis,side,degrees,allLayers,created,out result);
+    }
+    private static bool SolveConnected(PaperModel model,int seed,Vector3 grab,
+        Vector3 origin,Vector3 axis,Vector3 side,float degrees,bool allLayers,List<Vector4> created,
+        out PaperModel result)
+    {
+        // Preserve the proven flat/parallel fold path. Only if it fails,
+        // try extra faces that actually contain the very same 3D hinge.
+        if(TryConnectedFoldInternal(model,seed,grab,origin,axis,side,degrees,allLayers,false,created,out result))return true;
+        bool tilted=false;
+        if(seed>=0&&seed<model.Faces.Count)
+        {
+            var n=model.Faces[seed].Normal;
+            foreach(var f in model.Faces)
+                if(Mathf.Abs(Vector3.Dot(f.Normal,n))<.99999f&&
+                   Mathf.Abs(Vector3.Dot(f.Normal,axis.normalized))<1e-5f&&
+                   Mathf.Abs(Vector3.Dot(f.Normal,origin-f.Vertices[0].Position))<1e-5f)
+                {tilted=true;break;}
+        }
+        return tilted&&TryConnectedFoldInternal(model,seed,grab,origin,axis,side,degrees,allLayers,true,created,out result);
+    }
+
+    private static bool TryConnectedFoldInternal(PaperModel model,int seed,Vector3 grab,
+        Vector3 origin,Vector3 axis,Vector3 side,float degrees,bool allLayers,bool tilted,List<Vector4> created,
+        out PaperModel result)
+    {
         result=model;
         if(seed<0 || seed>=model.Faces.Count || axis.sqrMagnitude<1e-10f || side.sqrMagnitude<1e-10f) return false;
         axis.Normalize(); side.Normalize();
@@ -70,11 +105,16 @@ public static class FoldSolver
             var f=model.Faces[i]; var normal=f.Normal;
             bool hinge=Mathf.Abs(Vector3.Dot(normal,axis))<1e-5f && Mathf.Abs(Vector3.Dot(normal,origin-f.Vertices[0].Position))<1e-5f;
             bool parallel=Mathf.Abs(Vector3.Dot(normal,reference.Normal))>0.99999f;
-            if(hinge && parallel)
+            if(hinge && (parallel||tilted))
             {
-                Split(f,origin,side,out var pos,out var neg);
-                if(pos!=null){if(i==seed || allLayers) seeds.Add(pieces.Count); pieces.Add(pos);}
-                if(neg!=null){stationary.Add(pieces.Count); pieces.Add(neg);}
+                // In the fallback, a tilted panel may split along the same
+                // axis. Its positive/negative fragments are not forced;
+                // material connectivity decides which one follows the tip.
+                Vector3 cut=parallel?side:Vector3.Cross(axis,normal).normalized;
+                if(Vector3.Dot(cut,side)<0)cut=-cut;
+                Split(f,origin,cut,out var pos,out var neg);
+                if(pos!=null){if(parallel&&(i==seed || allLayers)) seeds.Add(pieces.Count); pieces.Add(pos);}
+                if(neg!=null){if(parallel)stationary.Add(pieces.Count); pieces.Add(neg);}
             }
             else pieces.Add(f);
         }
@@ -95,7 +135,7 @@ public static class FoldSolver
             }
         }
         if(moving.Count==pieces.Count) return false;
-        if (PaperIntersection.Blocks(pieces, moving, origin, axis, degrees)) return false;
+        if (Mathf.Abs(degrees)>.001f&&PaperIntersection.Blocks(pieces,moving,origin,axis,degrees))return false;
         var rotation=Quaternion.AngleAxis(degrees,axis);
         // Keep the mathematical hinge exact; offsets are exclusively visual.
         float spacing=model.LayerSpacing;
@@ -125,11 +165,56 @@ public static class FoldSolver
             bool any=false;
             for(int j=ranges[i];j<ranges[i+1];j++) any |= moving.Contains(j);
             if(!any) compact.Add(model.Faces[i]);
+            else if(tilted && ranges[i+1]-ranges[i]==2 &&
+                moving.Contains(ranges[i])&&moving.Contains(ranges[i]+1)&&
+                (pieces[ranges[i]].VisualOffset-pieces[ranges[i]+1].VisualOffset).sqrMagnitude<1e-12f)
+                compact.Add(model.Faces[i].Rotate(origin,rotation).WithOffset(pieces[ranges[i]].VisualOffset));
             else for(int j=ranges[i];j<ranges[i+1];j++) compact.Add(pieces[j]);
         }
         var candidate=new PaperModel(compact, model.LayerSpacing);
+        if (!SeamsIntact(candidate)) return false;
         if(Mathf.Abs(candidate.Area()-model.Area())>Mathf.Max(1e-5f,model.Area()*1e-4f)) return false;
+        if(created!=null)
+        {
+            // Recover only the connected interfaces between the actual
+            // moving and stationary partitions, including partial edges
+            // and BOTH material layers of a fold through a stack.
+            var topology=new PaperTopology(new PaperModel(pieces,model.LayerSpacing),null);
+            foreach(var s in topology.Seams)
+                if(moving.Contains(s.A)!=moving.Contains(s.B)&&s.OnAxis(origin,axis))
+                    PaperCreases.Add(created,s.U,s.V);
+        }
         result=candidate; return true;
+    }
+    // Compare both ends of every shared material interval in 3D.
+    internal static bool SeamsIntact(PaperModel model)
+    {
+        const float eps = PaperModel.Epsilon;
+        for (int i=0;i<model.Faces.Count;i++) for(int j=i+1;j<model.Faces.Count;j++)
+        {
+            var a=model.Faces[i]; var b=model.Faces[j];
+            for(int k=0;k<a.Vertices.Count;k++) for(int l=0;l<b.Vertices.Count;l++)
+            {
+                var p=a.Vertices[k]; var q=a.Vertices[(k+1)%a.Vertices.Count];
+                var r=b.Vertices[l]; var s=b.Vertices[(l+1)%b.Vertices.Count];
+                Vector2 d=q.UV-p.UV, e=s.UV-r.UV;
+                float len=d.magnitude; if(len<eps || e.sqrMagnitude<eps*eps) continue;
+                d/=len;
+                Vector2 u=r.UV-p.UV,v=s.UV-p.UV;
+                if(Mathf.Abs(d.x*u.y-d.y*u.x)>eps || Mathf.Abs(d.x*v.y-d.y*v.x)>eps) continue;
+                float lo=Mathf.Max(0,Mathf.Min(Vector2.Dot(u,d),Vector2.Dot(v,d)));
+                float hi=Mathf.Min(len,Mathf.Max(Vector2.Dot(u,d),Vector2.Dot(v,d)));
+                if(hi-lo<=eps) continue;
+                for(int end=0;end<2;end++)
+                {
+                    float t=(end==0?lo:hi)/len;
+                    Vector2 uv=Vector2.Lerp(p.UV,q.UV,t);
+                    float w=Mathf.Clamp01(Vector2.Dot(uv-r.UV,e)/e.sqrMagnitude);
+                    if((Vector3.Lerp(p.Position,q.Position,t)-Vector3.Lerp(r.Position,s.Position,w)).sqrMagnitude>0.0001f*0.0001f) return false;
+                }
+            }
+        }
+        return true;
     }
     // A flap cannot lift through a sheet resting on top of it. Carry only
     // overlapping material on the lifting side, never the opposite wing below it.
@@ -143,7 +228,7 @@ public static class FoldSolver
     }
     // Separating axis test for convex polygons. Touching edges alone do not
     // constitute contact over an area. Mathematical positions exclude offsets.
-    private static bool OverlapOnPlane(PaperModel.Face a, PaperModel.Face b, Vector3 normal)
+    internal static bool OverlapOnPlane(PaperModel.Face a, PaperModel.Face b, Vector3 normal)
     {
         for(int i=0;i<a.Vertices.Count;i++)
         {
