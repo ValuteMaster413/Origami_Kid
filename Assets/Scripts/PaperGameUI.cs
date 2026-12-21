@@ -16,7 +16,10 @@ internal sealed class PaperGameUI
     private readonly RectTransform menu,hud,result,dialog,stepPanel,toolsPanel,controlsPanel,finishPanel,resultCard;
     private readonly Text stepTitle,stepControls,hintText,stepLegend,angleText,gradeText,resultTitle,resultNote,errorText,snapText,hintLabel,controlsLabel,finishLabel,dialogText;
     private readonly Button prev,next,hint,undo,finish,start;
-    private readonly RectTransform progressFill;
+    private readonly RectTransform progressFill,snapReminder,cameraReminder,tuckTrack,tuckFill,tuckTarget;
+    private readonly Text tuckText;
+    private int reminderSession=int.MinValue;
+    private bool reminderDismissed,cameraReminderDismissed;
     private readonly CanvasScaler scaler;
     private readonly Button[] figures=new Button[4], colors=new Button[4];
     private readonly Text[] figureLabels=new Text[4], colorLabels=new Text[4];
@@ -78,6 +81,11 @@ internal sealed class PaperGameUI
         stepControls=Label(stepPanel,"",19,14,73,278,58,true);
         stepLegend=Label(stepPanel,"",15,14,132,278,56,false,Muted);
         angleText=Label(stepPanel,"",17,14,109,278,30,true,Accent,TextAnchor.MiddleLeft);
+        tuckText=Label(stepPanel,"",17,14,109,278,28,true,Accent,TextAnchor.MiddleLeft);
+        tuckTrack=At(stepPanel,"Tuck depth",14,141,278,8);Image(tuckTrack,Subtle,false);
+        tuckFill=Stretch(tuckTrack,"Accepted depth");tuckFill.anchorMax=new Vector2(0,1);Image(tuckFill,Accent,false);
+        tuckTarget=At(tuckTrack,"Recorded target",0,-3,3,14);Image(tuckTarget,new Color32(179,119,24,255),false);
+        Show(tuckText.rectTransform,false);Show(tuckTrack,false);
         prev=MakeButton(stepPanel,"Previous",14,200,132,42,()=>{p.Previous();Refresh();},out _,cue:PaperAudioController.Cue.Page);
         next=MakeButton(stepPanel,"Next",160,200,132,42,()=>{p.Next();Refresh();},out _,Accent,White,PaperAudioController.Cue.Page);
         hint=MakeButton(stepPanel,"Hint",14,252,278,43,()=>{p.ToggleHint();Refresh();},out hintLabel);
@@ -86,13 +94,42 @@ internal sealed class PaperGameUI
         toolsPanel=Panel(hud,"Tools",1,1,-272,-238,256,222);
         MakeButton(toolsPanel,"Menu",14,12,228,40,()=>Ask("Leave this sheet? Your current folds will be lost.",p.OpenMenu),out _);
         undo=MakeButton(toolsPanel,"Undo  /  Ctrl+Z",14,60,228,40,()=>{p.Controller.Undo();Refresh();},out _,cue:PaperAudioController.Cue.None);
-        MakeButton(toolsPanel,"Snap [G]",14,108,110,42,()=>{p.Controller.ToggleSnapping();Refresh();},out snapText,cue:PaperAudioController.Cue.None);
+        var snapButton=MakeButton(toolsPanel,"Snap [G]",14,108,110,42,()=>{p.Controller.ToggleSnapping();Refresh();},out snapText,cue:PaperAudioController.Cue.None);
+        snapText.fontSize=15;
+        // Position relative to Snap, but keep the card a sibling so its
+        // clicks never bubble up to Snap itself. The rest of the sheet remains interactive.
+        var snapRect=snapButton.GetComponent<RectTransform>();
+        snapReminder=At(toolsPanel,"Snap tutorial",snapRect.anchoredPosition.x-226,-snapRect.anchoredPosition.y-42,202,126);
+        Image(snapReminder,Accent,true);
+        Label(snapReminder,"Press G or click",17,10,7,182,24,true,White);
+        Label(snapReminder,"Snap aligns folds. Turn it off for free folding.",14,10,32,182,45,false,White);
+        MakeButton(snapReminder,"OK",10,86,182,30,()=>{reminderDismissed=true;Refresh();},out _,Paper,Ink);
+        ReminderArrow(snapReminder,new Vector2(202,63),new Vector2(223,63));
+        ReminderArrow(snapReminder,new Vector2(216,56),new Vector2(223,63));
+        ReminderArrow(snapReminder,new Vector2(216,70),new Vector2(223,63));
+        Show(snapReminder,false);
         MakeButton(toolsPanel,"View [R]",132,108,110,42,p.ResetView,out _);
-        MakeButton(toolsPanel,"Controls",14,158,228,48,()=>{p.ToggleControls();Refresh();},out controlsLabel);
+        var controlsButton=MakeButton(toolsPanel,"Controls",14,158,228,48,()=>{p.ToggleControls();Refresh();},out controlsLabel);
 
-        controlsPanel=Panel(hud,"Controls",1,1,-272,-615,256,368);
-        Label(controlsPanel,"Mouse & keyboard",18,14,12,228,28,true);
-        Label(controlsPanel,"LMB drag — all layers\nShift + LMB — one layer\nCtrl + LMB — inside fold\nCtrl + Shift + LMB — outside fold\nAlt + click — select a fold\nCtrl + Alt + LMB — tuck\nAlt + move — edit; release Alt to apply\nMMB on paper — rotate paper\nMMB on background — orbit\nWheel — zoom\nG — snap  •  R — reset view\nCtrl+Z — undo  •  Esc — cancel",15,14,48,228,310,false);
+        // Independent, dismissible camera reminder. Place it below the
+        // Snap callout, with an arrow back to the full Controls button.
+        const string cameraKeys="WASD — move camera\nQ/E — orbit camera\nMMB on paper — rotate\nMMB on background — orbit\nWheel — zoom";
+        var controlsRect=controlsButton.GetComponent<RectTransform>();
+        float controlsTop=-controlsRect.anchoredPosition.y;
+        cameraReminder=At(toolsPanel,"Camera tutorial",controlsRect.anchoredPosition.x-226,controlsTop+46,202,166);
+        Image(cameraReminder,Accent,true);
+        Label(cameraReminder,"Camera controls",17,10,7,182,24,true,White);
+        Label(cameraReminder,cameraKeys,14,10,32,182,92,false,White);
+        MakeButton(cameraReminder,"OK",10,128,182,30,()=>{cameraReminderDismissed=true;Refresh();},out _,Paper,Ink);
+        ReminderArrow(cameraReminder,new Vector2(202,8),new Vector2(223,-22));
+        ReminderArrow(cameraReminder,new Vector2(212,-18),new Vector2(223,-22));
+        ReminderArrow(cameraReminder,new Vector2(223,-10),new Vector2(223,-22));
+        Show(cameraReminder,false);
+
+        // The full reference remains available after either reminder is closed.
+        controlsPanel=Panel(hud,"Controls",1,1,-272,-545,256,298);
+        Label(controlsPanel,"Mouse & keyboard",18,14,8,228,26,true);
+        Label(controlsPanel,"LMB drag — all layers\nShift + LMB — one layer\nCtrl + LMB — inside fold\nCtrl + Shift + LMB — outside fold\nAlt + click — select a fold\nCtrl + Alt + LMB — tuck\nAlt + move — edit; release Alt to apply\n"+cameraKeys+"\nG — snap  •  R — reset view\nCtrl+Z — undo  •  Esc — cancel",14,14,36,228,254,false);
 
         finishPanel=Panel(hud,"Finish",1,0,-272,16,256,84);
         finish=MakeButton(finishPanel,"Ready",14,14,228,56,()=>{if(p.CurrentMode==PaperInstructionPlayer.Mode.Free)Ask("Replace this sheet? Your current folds will be lost.",p.NewSheet);else{p.Ready();Refresh();}},out finishLabel,Accent,White,PaperAudioController.Cue.None);
@@ -122,7 +159,7 @@ internal sealed class PaperGameUI
         wasVisible=value;root.SetActive(value);if(!value){confirmation=false;confirmAction=null;}
     }
     private static bool Hit(RectTransform r,Vector2 point)=>r.gameObject.activeInHierarchy&&RectTransformUtility.RectangleContainsScreenPoint(r,point,null);
-    internal bool BlocksPointer(Vector2 screen)=>Hit(menu,screen)||Hit(dialog,screen)||Hit(stepPanel,screen)||Hit(toolsPanel,screen)||Hit(controlsPanel,screen)||Hit(finishPanel,screen)||Hit(resultCard,screen);
+    internal bool BlocksPointer(Vector2 screen)=>Hit(menu,screen)||Hit(dialog,screen)||Hit(stepPanel,screen)||Hit(toolsPanel,screen)||Hit(snapReminder,screen)||Hit(cameraReminder,screen)||Hit(controlsPanel,screen)||Hit(finishPanel,screen)||Hit(resultCard,screen);
     internal void Refresh()
     {
         if(!root)return;
@@ -130,6 +167,7 @@ internal sealed class PaperGameUI
         bool playing=mode==PaperInstructionPlayer.Mode.Guided||mode==PaperInstructionPlayer.Mode.Free;
         bool guided=mode==PaperInstructionPlayer.Mode.Guided;
         Show(menu,mode==PaperInstructionPlayer.Mode.Menu);Show(hud,playing);Show(result,mode==PaperInstructionPlayer.Mode.Result);Show(dialog,confirmation);
+        RefreshReminders(playing);
         var reference=new Vector2(1280,720)/p.UIScale;
         if(scaler.referenceResolution!=reference)scaler.referenceResolution=reference;
         if(mode==PaperInstructionPlayer.Mode.Menu)
@@ -154,12 +192,14 @@ internal sealed class PaperGameUI
             bool flip=guided&&step!=null&&step.action==PaperInstructionAction.FlipPaper;
             bool angleOnly=guided&&step!=null&&step.action==PaperInstructionAction.AdjustLastAngle;
             bool selectAngle=guided&&step!=null&&PaperInstructionCapture.IsSelectedAngleAction(step.action);
-            bool showExplanation=flip||angleOnly||selectAngle;
+            bool tuckStep=guided&&step!=null&&step.action==PaperInstructionAction.MuzzleTuck;
+            bool showExplanation=flip||angleOnly||selectAngle||tuckStep;
             bool hasStep=guided&&step!=null;
             stepControls.text=hasStep?(selectAngle?"Alt + click, then Alt + move":angleOnly?"Alt + move":step.controls):"";
             Show(stepControls.rectTransform,hasStep);
             stepLegend.text=flip?"Hold the wheel on the sheet and turn it over.":
-                angleOnly?AltInstruction(step):selectAngle?PaperInstructionCapture.SelectionInstruction(step):"";
+                angleOnly?AltInstruction(step):selectAngle?PaperInstructionCapture.SelectionInstruction(step):
+                tuckStep?TuckInstruction(step):"";
             Show(stepLegend.rectTransform,showExplanation);
             stepLegend.rectTransform.anchoredPosition=new Vector2(14,-109);
             stepLegend.rectTransform.sizeDelta=new Vector2(278,angleOnly||selectAngle?70:48);
@@ -171,11 +211,27 @@ internal sealed class PaperGameUI
             hintText.text=showHint?(selectAngle&&step.instruction!=null&&step.instruction.StartsWith("Grab the highlighted corner or edge and drag ")?
                 PaperInstructionCapture.SelectionInstruction(step):step.instruction):"";
             // Reclaim the space from removed explanatory text rather than leaving a gap.
-            float navY=angleOnly||selectAngle?186:flip?164:hasStep?113:77;
+            float navY=angleOnly||selectAngle?186:flip||tuckStep?164:hasStep?113:77;
+            bool showTuck=tuckStep||p.Controller.IsTucking;
+            Show(tuckText.rectTransform,showTuck);Show(tuckTrack,showTuck);
+            if(showTuck)
+            {
+                bool hasDepth=p.Controller.TryGetTuckDepth(out float depth);
+                float target=tuckStep?Mathf.Clamp01(step.angleAfter/180f):0f;
+                string current=hasDepth?(depth*100f).ToString("0")+"%":"—";
+                tuckText.text="Depth: "+current+(tuckStep?"    Target: "+(target*100f).ToString("0")+"%":"");
+                float y=guided?navY:55;
+                tuckText.rectTransform.anchoredPosition=new Vector2(14,-y);
+                tuckTrack.anchoredPosition=new Vector2(14,-y-31);
+                tuckFill.anchorMax=new Vector2(hasDepth?depth:0f,1);
+                Show(tuckTarget,tuckStep);
+                tuckTarget.anchoredPosition=new Vector2(Mathf.Clamp(target*278f-1.5f,0f,275f),3f);
+                navY+=49;
+            }
             // Keep the accepted, live angle next to the instructions.
             // Recorded target angles are a guide, never a gate for progression.
             bool targetAngle=hasStep&&(angleOnly||selectAngle||step.adjustableAngle);
-            bool showAngle=targetAngle||p.Controller.IsAdjustingAngle;
+            bool showAngle=!showTuck&&(targetAngle||p.Controller.IsAdjustingAngle);
             Show(angleText.rectTransform,showAngle);
             if(showAngle)
             {
@@ -195,14 +251,14 @@ internal sealed class PaperGameUI
             float hintHeight=showHint?Mathf.Clamp(hintText.preferredHeight+8,44,180):0;
             hintText.rectTransform.sizeDelta=new Vector2(278,hintHeight);
             var size=stepPanel.sizeDelta;
-            size.y=guided?(showHint?hintY+hintHeight+14:navY+109):(showAngle?101:72);
+            size.y=guided?(showHint?hintY+hintHeight+14:navY+109):(showTuck?111:showAngle?101:72);
             stepPanel.sizeDelta=size;stepPanel.anchoredPosition=new Vector2(16,-16-size.y);
             errorText.rectTransform.anchoredPosition=new Vector2(16,-16-size.y-52);
             // Bottom-left anchored panels have a top offset defined by their height.
             prev.interactable=guided&&p.Index>0&&!busy;next.interactable=guided&&step!=null&&!busy;
             hint.interactable=guided&&step!=null;hintLabel.text=p.Hint?"Hide hint":"Hint";
             undo.interactable=p.Controller.CanUndo;finish.interactable=!busy;
-            snapText.text=p.Controller.SnappingEnabled?"Snap: ON":"Snap: OFF";
+            snapText.text=p.Controller.SnappingEnabled?"Snap ON [G]":"Snap OFF [G]";
             controlsLabel.text=p.Controls?"Hide controls":"Controls";Show(controlsPanel,p.Controls);
             finishLabel.text=guided?"Ready":"New sheet";
             // Reuse the existing small error label, not a new bottom panel.
@@ -215,6 +271,33 @@ internal sealed class PaperGameUI
             gradeText.text=p.Grade;
             resultNote.text=p.Score>=85?"Great job!":p.Score>=55?"Nice effort!":"Keep practising!";
         }
+    }
+    private void RefreshReminders(bool playing)
+    {
+        if(!playing){Show(snapReminder,false);Show(cameraReminder,false);return;}
+        if(reminderSession!=p.SessionId)
+        {
+            reminderSession=p.SessionId;
+            reminderDismissed=false;cameraReminderDismissed=false;
+        }
+        // Only OK dismisses the card for this session. Snap and page changes
+        // deliberately do not affect it; temporary dialogs hide it without resetting it.
+        Show(snapReminder,!confirmation&&!reminderDismissed);
+        Show(cameraReminder,!confirmation&&!cameraReminderDismissed);
+    }
+    private static void ReminderArrow(RectTransform parent,Vector2 a,Vector2 b)
+    {
+        var d=b-a;
+        var line=At(parent,"Arrow",a.x,a.y,d.magnitude,3.5f);
+        line.pivot=new Vector2(0f,.5f);
+        line.anchoredPosition=new Vector2(a.x,-a.y);
+        line.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+        Image(line,Accent,false);
+    }
+    private static string TuckInstruction(PaperInstructionStep step)
+    {
+        int direction=step.verticalDrag!=0?step.verticalDrag:(step.angleAfter>step.angleBefore?-1:1);
+        return (direction<0?"Drag down to tuck.":"Drag up to reopen.")+" Match the target depth, then release LMB.";
     }
     private static string AltInstruction(PaperInstructionStep step)
     {

@@ -13,6 +13,15 @@ public sealed class CameraController : MonoBehaviour
     [SerializeField] private float minPitch = -89f, maxPitch = 89f;
     [SerializeField] private bool allowBelowPaper = true;
     [SerializeField, Min(0.01f)] private float smoothing = 18f;
+    [Header("Keyboard camera")]
+    // Fractions of the visible half-viewport, so the small pan remains
+    // useful at every zoom and the sheet cannot be panned far off-screen.
+    [SerializeField, Min(.01f)] private float keyboardPanSpeed = .60f;
+    [SerializeField, Range(.05f, .8f)] private float keyboardPanLimit = .40f;
+    [SerializeField, Min(1f)] private float keyboardOrbitSpeed = 55f;
+    private Vector2 keyboardPan;
+    private PaperController paperController;
+    private PaperInstructionPlayer instructionPlayer;
     private float currentYaw, currentPitch, currentDistance;
     private float defaultYaw, defaultPitch, defaultDistance;
     private bool defaultsCaptured;
@@ -63,6 +72,8 @@ public sealed class CameraController : MonoBehaviour
     {
         viewCamera = GetComponent<Camera>();
         paperMesh = target ? target.GetComponent<MeshFilter>() : null;
+        paperController = target ? target.GetComponent<PaperController>() : null;
+        instructionPlayer = target ? target.GetComponent<PaperInstructionPlayer>() : null;
         rotatingPaper = false;
         pitch = Mathf.Clamp(pitch, MinimumPitch, MaximumPitch);
         distance = Mathf.Clamp(distance, minDistance, maxDistance);
@@ -84,7 +95,8 @@ public sealed class CameraController : MonoBehaviour
     {
         var mouse = Mouse.current;
         var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+        bool resetting = keyboard != null && keyboard.rKey.wasPressedThisFrame;
+        if (resetting)
         {
             ResetView();
         }
@@ -126,6 +138,7 @@ public sealed class CameraController : MonoBehaviour
             float scroll = overUI ? 0f : mouse.scroll.ReadValue().y;
             distance = Mathf.Clamp(distance * Mathf.Exp(-scroll / 120f * zoomSensitivity * zoomMultiplier), minDistance, maxDistance);
         }
+        if (!resetting) UpdateKeyboardCamera(keyboard, mouse);
         float t = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
         currentYaw = Mathf.LerpAngle(currentYaw, yaw, t);
         currentPitch = Mathf.Lerp(currentPitch, pitch, t);
@@ -133,11 +146,37 @@ public sealed class CameraController : MonoBehaviour
         ApplyPose();
     }
 
+    private void UpdateKeyboardCamera(Keyboard keyboard, Mouse mouse)
+    {
+        if (keyboard == null || !Application.isFocused) return;
+        // Do not change the projection plane during a paper gesture, or
+        // consume keyboard controls while a menu/confirmation is active.
+        if (instructionPlayer && instructionPlayer.LocksPaperInput) return;
+        if (paperController && paperController.InstructionBusy) return;
+        if (mouse != null && (mouse.leftButton.isPressed || mouse.middleButton.isPressed)) return;
+        if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed ||
+            keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed) return;
+
+        var movement = new Vector2(
+            (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
+            (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
+        movement = Vector2.ClampMagnitude(movement, 1f);
+        // Cap the time step after a stalled/background WebGL tab.
+        float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
+        keyboardPan = Vector2.ClampMagnitude(keyboardPan + movement * (keyboardPanSpeed * dt), keyboardPanLimit);
+        float turn = ((keyboard.eKey.isPressed ? 1f : 0f) - (keyboard.qKey.isPressed ? 1f : 0f)) * keyboardOrbitSpeed * dt;
+        // Continuous key movement is already smooth. Move the current and
+        // target yaw together so Q/E does not drift after key release.
+        yaw += turn;
+        currentYaw += turn;
+    }
+
     public void ResetView()
     {
         if (!defaultsCaptured) return;
         if (target) target.SetPositionAndRotation(defaultPaperPosition,defaultPaperRotation);
         orbitCenter=defaultPaperPosition;
+        keyboardPan=Vector2.zero;
         rotatingPaper = false;
         yaw = defaultYaw;
         pitch = Mathf.Clamp(defaultPitch, MinimumPitch, MaximumPitch);
@@ -148,6 +187,12 @@ public sealed class CameraController : MonoBehaviour
     {
         Vector3 center = orbitCenter;
         Quaternion rotation = Quaternion.Euler(currentPitch, currentYaw, 0f);
-        transform.SetPositionAndRotation(center - rotation * Vector3.forward * currentDistance, rotation);
+        // Shift the camera parallel to its image plane without changing the
+        // paper transform or the actual orbit pivot. Q/E keeps this framing.
+        float halfHeight=viewCamera.orthographic ? viewCamera.orthographicSize :
+            currentDistance * Mathf.Tan(viewCamera.fieldOfView * .5f * Mathf.Deg2Rad);
+        float halfWidth=halfHeight * Mathf.Max(.01f,viewCamera.aspect);
+        Vector3 pan=rotation*new Vector3(keyboardPan.x*halfWidth,keyboardPan.y*halfHeight,0f);
+        transform.SetPositionAndRotation(center - rotation * Vector3.forward * currentDistance + pan, rotation);
     }
 }

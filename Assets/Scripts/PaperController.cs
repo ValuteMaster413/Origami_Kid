@@ -751,6 +751,26 @@ public sealed class PaperController : MonoBehaviour
     internal bool InstructionBusy=>dragging||hingeDragging||editingLast;
     // Read-only values for the angle instruction. The solver's accepted
     // angle is used, not the requested mouse angle (which may be blocked).
+    // Read-only UI feedback: show actual accepted pocket depth, never
+    // raw mouse travel or the requested (possibly blocked) angle.
+    internal bool IsTucking=>hingeDragging&&muzzleGesture;
+    internal bool TryGetTuckDepth(out float depth)
+    {
+        depth=0f;
+        if(IsTucking)
+        {
+            if(activeMuzzle==null)return false;
+            depth=Mathf.Clamp01(muzzleAngle/180f);
+            return true;
+        }
+        // Display the committed depth until another gesture starts.
+        if(!InstructionBusy&&latest!=null&&latest.Muzzle!=null)
+        {
+            depth=Mathf.Clamp01(latest.Angle/180f);
+            return true;
+        }
+        return false;
+    }
     internal bool IsAdjustingAngle=>editingLast||(hingeDragging&&!muzzleGesture&&HasSelectedHinge)||(dragging&&angleLocked&&hasCrease);
     internal bool TryGetDisplayAngle(out float angle)
     {

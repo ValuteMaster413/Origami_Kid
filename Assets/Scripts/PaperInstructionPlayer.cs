@@ -38,6 +38,8 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     internal PaperInstruction CurrentInstruction=>instruction;
     internal PaperInstructionStep CurrentStep=>mode==Mode.Guided?Step:null;
     internal int Index=>index;
+    // Increment only for a new sheet/session, not an instruction page.
+    internal int SessionId { get; private set; }
     internal PaperColor ColorChoice=>color;
     internal string Grade=>grade.Grade;
     internal float Score=>grade.Score;
@@ -111,7 +113,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
             var cameraController=controller.InstructionCamera.GetComponent<CameraController>();
             if(cameraController)cameraController.ResetView();
         }
-        index=0;hint=false;controls=false;error="";
+        index=0;hint=false;controls=false;error="";SessionId++;
         if(paperAudio)paperAudio.Play(PaperAudioController.Cue.NewSheet);
     }
     public void SetInstruction(PaperInstruction value)
@@ -220,10 +222,27 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
         Stroke(b,b-d*head+n*head*.48f,color,3.2f*scale);
         Stroke(b,b-d*head-n*head*.48f,color,3.2f*scale);
     }
+    bool TryProjectTarget(PaperInstructionStep step,out Vector2 target)
+    {
+        target=default;
+        return step.hasTarget&&Project(step.targetPosition*(paperRenderer.PaperSize/Mathf.Max(.001f,instruction.paperSize)),out target);
+    }
     void DrawGuide(PaperInstructionStep step)
     {
-        if(!showGuide||controller.InstructionBusy||step.action==PaperInstructionAction.FlipPaper)return;
+        if(!showGuide||step.action==PaperInstructionAction.FlipPaper)return;
         float scale=GuideScale;
+        if(controller.InstructionBusy)
+        {
+            // The target is a fixed, recorded destination in paper-local
+            // space. Do not follow the moving tip or depend on a valid preview.
+            // Special angle/tuck gestures have no cursor destination.
+            if(step.action!=PaperInstructionAction.AdjustLastAngle&&
+                step.action!=PaperInstructionAction.MuzzleTuck&&
+                !PaperInstructionCapture.IsSelectedAngleAction(step.action)&&
+                step.hasGrabUV&&TryProjectTarget(step,out var destination))
+                TargetMark(destination,scale);
+            return;
+        }
         // Pale dashed crease, distinct from the filled grab and gold target.
         if(step.activeCreases!=null)
         foreach(var crease in step.activeCreases)
@@ -261,7 +280,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
         }
 
         if(!hasGrab)return;
-        if(step.hasTarget&&Project(step.targetPosition*(paperRenderer.PaperSize/Mathf.Max(.001f,instruction.paperSize)),out var target))
+        if(TryProjectTarget(step,out var target))
         {
             Vector2 offset=target-grab;float length=offset.magnitude;
             Vector2 d=length>.01f?offset/length:Vector2.right;
