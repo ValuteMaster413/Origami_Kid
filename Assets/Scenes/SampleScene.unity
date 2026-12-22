@@ -1163,8 +1163,8 @@ MonoBehaviour:
   showTitleScreen: 1
   titleLogo: {fileID: 1236543938, guid: ed5fbc1fe93cdd74faf549ce9ba4622d, type: 3}
   bedtimeLogo: {fileID: -1872288988, guid: fd99865eda04a9d42813578f4c8445f7, type: 3}
-  titleLogoOffsetX: 45
-  bedtimeLogoOffsetX: 38
+  titleLogoOffsetX: 62
+  bedtimeLogoOffsetX: 62
   childPortrait: {fileID: -893062575, guid: 7a699f84d8851eb488c58f37c7dba9b3, type: 3}
   roomRoot: {fileID: 1544866264}
   reactionChance: 0.4

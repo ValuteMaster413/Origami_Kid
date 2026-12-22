@@ -14,7 +14,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     [SerializeField] private Sprite titleLogo;
     [Tooltip("Optional light-letter logo used against the black bedtime screen.")]
     [SerializeField] private Sprite bedtimeLogo;
-    [SerializeField, Range(-60f,60f)] private float titleLogoOffsetX=38f;
+    [SerializeField, Range(-100f,100f)] private float titleLogoOffsetX=38f;
     [SerializeField, Range(-100f,100f)] private float bedtimeLogoOffsetX=38f;
     [SerializeField] private Sprite childPortrait;
     [Tooltip("Optional environment root only. Do not assign the paper, camera, or their parent.")]
