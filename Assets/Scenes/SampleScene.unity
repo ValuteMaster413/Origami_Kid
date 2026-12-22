@@ -361,6 +361,9 @@ MonoBehaviour:
   maxPitch: 89
   allowBelowPaper: 1
   smoothing: 18
+  keyboardPanSpeed: 0.6
+  keyboardPanLimit: 0.4
+  keyboardOrbitSpeed: 55
   paperRotationSensitivity: 0.35
 --- !u!1 &410087039
 GameObject:
@@ -489,6 +492,75 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1001 &692852704
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -2107086514476694641, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_Name
+      value: kids-bunk-bedroom
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.370951
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.370951
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.370951
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.36
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -3.85
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.047419
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1753886358300745814, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -602922739159935019, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
 --- !u!1 &724565017
 GameObject:
   m_ObjectHideFlags: 0
@@ -675,6 +747,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1544866264 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -2107086514476694641, guid: 10a91bac26302d640bb3320e1799f722, type: 3}
+  m_PrefabInstance: {fileID: 692852704}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1565195249
 GameObject:
   m_ObjectHideFlags: 0
@@ -1083,6 +1160,22 @@ MonoBehaviour:
   showMenuOnStart: 1
   showGuide: 1
   logGradeBreakdown: 1
+  showTitleScreen: 1
+  titleLogo: {fileID: 1236543938, guid: ed5fbc1fe93cdd74faf549ce9ba4622d, type: 3}
+  bedtimeLogo: {fileID: -1872288988, guid: fd99865eda04a9d42813578f4c8445f7, type: 3}
+  titleLogoOffsetX: 45
+  bedtimeLogoOffsetX: 38
+  childPortrait: {fileID: -893062575, guid: 7a699f84d8851eb488c58f37c7dba9b3, type: 3}
+  roomRoot: {fileID: 1544866264}
+  reactionChance: 0.4
+  reactionCooldown: 10
+  reactionDuration: 3
+  resultCameraDuration: 1.5
+  bedtimeLights: []
+  showResultDrawings: 1
+  drawingMinScore: 70
+  drawingMinShape: 0.8
+  resultInkMaterial: {fileID: 0}
   uiScale: 0.88
   legacyCanvasToHide: {fileID: 1565195252}
 --- !u!114 &1727994446
@@ -1168,7 +1261,7 @@ MonoBehaviour:
     clips: []
     volume: 0.7
   ambience: {fileID: 0}
-  music: {fileID: 0}
+  music: {fileID: 8300000, guid: ca131359c5e5aa74bb7b33a68436b7c4, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1179,3 +1272,4 @@ SceneRoots:
   - {fileID: 1727994442}
   - {fileID: 1565195253}
   - {fileID: 40003474}
+  - {fileID: 692852704}

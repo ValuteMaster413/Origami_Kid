@@ -13,11 +13,15 @@ internal sealed class PaperGameUI
     private readonly PaperInstructionPlayer p;
     private readonly GameObject root;
     private readonly Font font;
-    private readonly RectTransform menu,hud,result,dialog,stepPanel,toolsPanel,controlsPanel,finishPanel,resultCard;
+    private readonly RectTransform titleScreen,settingsScreen,introScreen,reactionPanel,sleepScreen,sleepLinePanel,sleepLogo,menu,hud,result,dialog,stepPanel,toolsPanel,controlsPanel,finishPanel,resultCard;
     private readonly Text stepTitle,stepControls,hintText,stepLegend,angleText,gradeText,resultTitle,resultNote,errorText,snapText,hintLabel,controlsLabel,finishLabel,dialogText;
     private readonly Button prev,next,hint,undo,finish,start;
     private readonly RectTransform progressFill,snapReminder,cameraReminder,tuckTrack,tuckFill,tuckTarget;
-    private readonly Text tuckText;
+    private readonly Text tuckText,introText,introButtonText,reactionText,volumeText;
+    private readonly Slider volumeSlider;
+    private readonly CanvasGroup resultGroup,sleepLineGroup,sleepLogoGroup;
+    private readonly Image sleepShade;
+    private bool settingsOpen;
     private int reminderSession=int.MinValue;
     private bool reminderDismissed,cameraReminderDismissed;
     private readonly CanvasScaler scaler;
@@ -38,7 +42,7 @@ internal sealed class PaperGameUI
         font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if(!EventSystem.current)
         {
-            var existing=UnityEngine.Object.FindFirstObjectByType<EventSystem>();
+            var existing=UnityEngine.Object.FindAnyObjectByType<EventSystem>();
             if(!existing)
             {
                 var events=new GameObject("Origami EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule));
@@ -50,6 +54,36 @@ internal sealed class PaperGameUI
         if(EventSystem.current&&!EventSystem.current.GetComponent<InputSystemUIInputModule>())
             Debug.LogWarning("Origami UI: use Input System UI Input Module on the EventSystem.",p);
         var rt=(RectTransform)root.transform;
+
+        // Title is separate from the existing figure selection screen.
+        titleScreen=Stretch(rt,"Title");Image(titleScreen,new Color32(31,59,61,255),true);
+        var titleCard=Panel(titleScreen,"Title card",.5f,.5f,-270,-205,540,410);
+        // The title is part of the author's logo artwork, never duplicated
+        // as a text label. Without a logo the reserved area stays empty.
+        if(p.TitleLogo)SpriteImage(titleCard,p.TitleLogo,44+p.TitleLogoOffsetX,28,452,190);
+        MakeButton(titleCard,"Start",100,244,340,58,()=>{settingsOpen=false;p.StartStory();Refresh();},out _,Accent,White);
+        MakeButton(titleCard,"Settings",100,316,340,52,()=>{settingsOpen=true;Refresh();},out _);
+
+        settingsScreen=Stretch(rt,"Settings");Image(settingsScreen,new Color32(20,33,35,175),true);
+        var settingsCard=Panel(settingsScreen,"Settings card",.5f,.5f,-230,-140,460,280);
+        Label(settingsCard,"Settings",28,24,16,412,42,true);
+        Label(settingsCard,"Volume",19,32,76,290,30,true);
+        volumeText=Label(settingsCard,"",19,324,76,104,30,true,Accent,TextAnchor.MiddleRight);
+        volumeSlider=MakeVolumeSlider(settingsCard,32,115,396,44);
+        volumeSlider.SetValueWithoutNotify(p.MasterVolume);
+        volumeSlider.onValueChanged.AddListener(value=>{p.SetMasterVolume(value);UpdateVolumeLabel();});
+        UpdateVolumeLabel();
+        MakeButton(settingsCard,"Back",32,208,396,48,()=>{p.SaveVolume();settingsOpen=false;Refresh();},out _,Accent,White);
+
+        // Room is provided by the author in the existing scene. Text has
+        // a normal no-portrait fallback so the intro works before art is added.
+        introScreen=Stretch(rt,"Introduction");Image(introScreen,new Color32(0,0,0,0),true);
+        var introCard=Panel(introScreen,"Child's dialogue",.5f,0,-340,28,680,168);
+        bool hasPortrait=p.ChildPortrait!=null;
+        if(hasPortrait)SpriteImage(introCard,p.ChildPortrait,14,14,110,140);
+        float introX=hasPortrait?140:24;
+        introText=Label(introCard,"",22,introX,18,656-introX,90,false,Ink);
+        MakeButton(introCard,"Next",516,114,144,42,()=>{p.ContinueStory();Refresh();},out introButtonText,Accent,White);
 
         // Menu: choose a color and a figure independently. Free mode starts with the selected color.
         menu=Stretch(rt,"Menu");Image(menu,new Color32(31,42,45,165),true);
@@ -71,7 +105,8 @@ internal sealed class PaperGameUI
             int k=i;colors[i]=MakeButton(card,((PaperColor)i).ToString(),18+i*162,355,154,58,()=>{p.ChooseColor((PaperColor)k);Refresh();},out colorLabels[i],PaperPalette.Get((PaperColor)i),cue:PaperAudioController.Cue.Color);
         }
         start=MakeButton(card,"Start folding",18,437,644,57,()=>{p.SetInstruction(p.Find(selected));Refresh();},out _,Accent,White);
-        Label(card,"Free mode has no instructions or grade.",15,18,507,644,36,false,Muted);
+        Label(card,"Free mode has no instructions or grade.",15,18,507,p.HasTitleScreen?460:644,36,false,Muted);
+        if(p.HasTitleScreen)MakeButton(card,"Title",522,501,140,38,()=>{p.OpenTitle();Refresh();},out _);
 
         hud=Stretch(rt,"Play");
         stepPanel=Panel(hud,"Steps",0,1,16,-355,306,339);
@@ -136,13 +171,41 @@ internal sealed class PaperGameUI
         errorText=Label(hud,"",16,0,0,1,1,false); // anchored below the step panel
         Place(errorText.rectTransform,0,1,16,-482,306,48);
 
+        // Non-modal speech: cannot consume a paper click or lock a drag.
+        reactionPanel=At(hud,"Child reaction",0,0,306,96);
+        Place(reactionPanel,0,0,16,16,306,96);Image(reactionPanel,Paper,false);
+        if(hasPortrait)SpriteImage(reactionPanel,p.ChildPortrait,12,12,72,72);
+        float reactionX=hasPortrait?96:14;
+        reactionText=Label(reactionPanel,"",20,reactionX,10,294-reactionX,76,true,Ink,TextAnchor.MiddleLeft);
+        Show(reactionPanel,false);
+
+        // The figure itself remains visible in 3D on the left. The grade
+        // card is a separate, gently revealed UI panel on the right.
         result=Stretch(rt,"Result");
-        resultCard=Panel(result,"Result card",1,.5f,-386,-217,370,434);
-        resultTitle=Label(resultCard,"Homework complete",27,20,16,330,68,true,Ink,TextAnchor.MiddleCenter);
-        gradeText=Label(resultCard,"",95,20,92,330,126,true,Accent,TextAnchor.MiddleCenter);
-        resultNote=Label(resultCard,"",20,20,230,330,64,false,Muted,TextAnchor.MiddleCenter);
-        MakeButton(resultCard,"Try again",20,310,330,50,()=>{p.Retry();Refresh();},out _,Accent,White);
-        MakeButton(resultCard,"Main menu",20,370,330,46,()=>{p.OpenMenu();Refresh();},out _);
+        resultCard=Panel(result,"Result card",1,.5f,-386,-233,370,466);
+        resultGroup=resultCard.gameObject.AddComponent<CanvasGroup>();
+        resultTitle=Label(resultCard,"Homework complete!",27,20,12,330,64,true,Ink,TextAnchor.MiddleCenter);
+        Label(resultCard,"Folding grade",17,20,79,330,26,false,Muted,TextAnchor.MiddleCenter);
+        gradeText=Label(resultCard,"",96,20,100,330,122,true,Accent,TextAnchor.MiddleCenter);
+        var note=At(resultCard,"Child response",20,239,330,86);Image(note,Subtle,false);
+        if(hasPortrait)SpriteImage(note,p.ChildPortrait,8,7,72,72);
+        float noteX=hasPortrait?88:12;
+        resultNote=Label(note,"",19,noteX,8,318-noteX,70,false,Ink,TextAnchor.MiddleLeft);
+        MakeButton(resultCard,"Try again",20,342,330,48,()=>{p.Retry();Refresh();},out _);
+        MakeButton(resultCard,"Go to sleep",20,400,330,50,()=>{p.GoToSleep();Refresh();},out _,Accent,White);
+
+        sleepScreen=Stretch(rt,"Bedtime");sleepShade=Image(sleepScreen,new Color32(0,0,0,0),true);
+        sleepLinePanel=Panel(sleepScreen,"Goodnight",.5f,0,-330,28,660,112);
+        sleepLineGroup=sleepLinePanel.gameObject.AddComponent<CanvasGroup>();
+        if(hasPortrait)SpriteImage(sleepLinePanel,p.ChildPortrait,12,10,88,92);
+        float sleepX=hasPortrait?112:20;
+        Label(sleepLinePanel,"Finally... Now I can get some sleep.",22,sleepX,14,640-sleepX,84,false,Ink,TextAnchor.MiddleLeft);
+        sleepLogo=Panel(sleepScreen,"Bedtime logo",.5f,.5f,-250,-110,500,220);
+        // Keep only the actual sprite on the fully dark screen, no card background.
+        sleepLogo.GetComponent<Image>().color=Color.clear;
+        sleepLogo.GetComponent<Image>().raycastTarget=false;
+        if(p.BedtimeLogo)SpriteImage(sleepLogo,p.BedtimeLogo,p.BedtimeLogoOffsetX,0,500,220);
+        sleepLogoGroup=sleepLogo.gameObject.AddComponent<CanvasGroup>();
 
         dialog=Stretch(rt,"Confirm");Image(dialog,new Color32(31,42,45,160),true);
         var confirm=Panel(dialog,"Confirm card",.5f,.5f,-240,-112,480,224);
@@ -156,16 +219,38 @@ internal sealed class PaperGameUI
     internal void SetVisible(bool value)
     {
         if(!root||wasVisible==value)return;
-        wasVisible=value;root.SetActive(value);if(!value){confirmation=false;confirmAction=null;}
+        wasVisible=value;root.SetActive(value);if(!value){confirmation=false;confirmAction=null;settingsOpen=false;}
     }
     private static bool Hit(RectTransform r,Vector2 point)=>r.gameObject.activeInHierarchy&&RectTransformUtility.RectangleContainsScreenPoint(r,point,null);
-    internal bool BlocksPointer(Vector2 screen)=>Hit(menu,screen)||Hit(dialog,screen)||Hit(stepPanel,screen)||Hit(toolsPanel,screen)||Hit(snapReminder,screen)||Hit(cameraReminder,screen)||Hit(controlsPanel,screen)||Hit(finishPanel,screen)||Hit(resultCard,screen);
+    internal bool BlocksPointer(Vector2 screen)=>Hit(titleScreen,screen)||Hit(settingsScreen,screen)||Hit(introScreen,screen)||Hit(sleepScreen,screen)||Hit(menu,screen)||Hit(dialog,screen)||Hit(stepPanel,screen)||Hit(toolsPanel,screen)||Hit(snapReminder,screen)||Hit(cameraReminder,screen)||Hit(controlsPanel,screen)||Hit(finishPanel,screen)||Hit(resultCard,screen);
     internal void Refresh()
     {
         if(!root)return;
         var mode=p.CurrentMode;
         bool playing=mode==PaperInstructionPlayer.Mode.Guided||mode==PaperInstructionPlayer.Mode.Free;
         bool guided=mode==PaperInstructionPlayer.Mode.Guided;
+        bool titleVisible=mode==PaperInstructionPlayer.Mode.Title;
+        bool introVisible=mode==PaperInstructionPlayer.Mode.Intro;
+        if(!titleVisible)settingsOpen=false;
+        Show(titleScreen,titleVisible);Show(settingsScreen,titleVisible&&settingsOpen);
+        Show(introScreen,introVisible);
+        bool sleeping=mode==PaperInstructionPlayer.Mode.Sleep;
+        Show(sleepScreen,sleeping);
+        if(sleeping)
+        {
+            float fade=p.SleepFade;
+            sleepShade.color=new Color(0f,0f,0f,fade);
+            sleepLineGroup.alpha=1f-fade;
+            sleepLogoGroup.alpha=p.SleepLogoAlpha;
+            Show(sleepLinePanel,fade<.999f);Show(sleepLogo,p.BedtimeLogo!=null&&p.SleepLogoAlpha>.001f);
+        }
+        if(introVisible)
+        {
+            introText.text=p.IntroLine;introButtonText.text=p.LastIntroLine?"Continue":"Next";
+        }
+        string line=playing&&!confirmation?p.ReactionLine:"";
+        Show(reactionPanel,!string.IsNullOrEmpty(line));
+        if(!string.IsNullOrEmpty(line))reactionText.text=line;
         Show(menu,mode==PaperInstructionPlayer.Mode.Menu);Show(hud,playing);Show(result,mode==PaperInstructionPlayer.Mode.Result);Show(dialog,confirmation);
         RefreshReminders(playing);
         var reference=new Vector2(1280,720)/p.UIScale;
@@ -267,10 +352,16 @@ internal sealed class PaperGameUI
         }
         if(mode==PaperInstructionPlayer.Mode.Result)
         {
-            resultTitle.text=p.CurrentInstruction.figure+" complete";
+            float reveal=p.ResultReveal;
+            Show(resultCard,reveal>.001f);
+            resultGroup.alpha=reveal;
+            resultGroup.interactable=p.ResultButtonsReady;
+            resultGroup.blocksRaycasts=p.ResultButtonsReady;
+            resultTitle.text="Homework complete!";
             gradeText.text=p.Grade;
-            resultNote.text=p.Score>=85?"Great job!":p.Score>=55?"Nice effort!":"Keep practising!";
+            resultNote.text=p.EndingLine;
         }
+        else Show(resultCard,false);
     }
     private void RefreshReminders(bool playing)
     {
@@ -347,6 +438,28 @@ internal sealed class PaperGameUI
             if(audioFeedback)audioFeedback.Play(cue);
             action();
         });return b;
+    }
+    private void UpdateVolumeLabel(){volumeText.text=Mathf.RoundToInt(p.MasterVolume*100f)+"%";}
+    private static void SpriteImage(RectTransform parent,Sprite sprite,float x,float y,float w,float h)
+    {
+        if(!sprite)return;
+        var image=Image(At(parent,"Art",x,y,w,h),White,false);image.sprite=sprite;image.preserveAspect=true;
+    }
+    private static Slider MakeVolumeSlider(RectTransform parent,float x,float y,float w,float h)
+    {
+        var rect=At(parent,"Master volume",x,y,w,h);
+        Image(rect,new Color32(0,0,0,0),true);
+        var slider=rect.gameObject.AddComponent<Slider>();
+        var track=At(rect,"Track",11,(h-10)*.5f,w-22,10);Image(track,Subtle,false);
+        var fill=Stretch(track,"Fill");Image(fill,Accent,false);
+        var slideArea=At(rect,"Handle area",11,0,w-22,h);
+        var handle=At(slideArea,"Handle",0,0,22,32);
+        handle.anchorMin=handle.anchorMax=new Vector2(0,.5f);handle.pivot=new Vector2(.5f,.5f);handle.anchoredPosition=Vector2.zero;
+        var handleImage=Image(handle,Accent,true);
+        slider.direction=Slider.Direction.LeftToRight;slider.minValue=0f;slider.maxValue=1f;
+        slider.fillRect=fill;slider.handleRect=handle;slider.targetGraphic=handleImage;
+        slider.navigation=new Navigation{mode=Navigation.Mode.None};
+        return slider;
     }
     private static void Tint(Button b,Color c)
     {

@@ -127,11 +127,10 @@ public static class PaperAccuracy
         int best=0;for(int i=1;i<4;i++)if(m[i,i]>m[best,best])best=i;
         return new Quaternion((float)v[1,best],(float)v[2,best],(float)v[3,best],(float)v[0,best]).normalized;
     }
-    static float Shape(PaperModel target,PaperModel live,float targetSize,float liveSize)
+    static float Shape(PaperModel target,PaperModel live,float targetSize,float liveSize,int n=15)
     {
         var reference=new List<Sample>();var actual=new List<Sample>();
         Vector3 r=Vector3.zero,a=Vector3.zero;
-        const int n=15;
         for(int x=0;x<n;x++)for(int y=0;y<n;y++)
         {
             // Offset grid avoids sampling exactly on the symmetric creases.
@@ -152,6 +151,30 @@ public static class PaperAccuracy
         float rms=Mathf.Sqrt(squared/count);
         float position=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.003f,.12f,rms));
         return Mathf.Clamp01((.85f*position+.15f*normal/count)*count/(n*n));
+    }
+    // Lightweight, pose-invariant comparison for occasional character reactions.
+    // The full 15x15 final grading algorithm and all its weights remain unchanged.
+    internal static int ClassifyStep(PaperInstruction instruction,int index,PaperModel before,PaperModel after,float liveSize)
+    {
+        if(!instruction||index<0||index>=instruction.steps.Count||before==null||after==null||
+            instruction.paperSize<=0||liveSize<=0)return 0;
+        var step=instruction.steps[index];
+        if(step==null||step.action==PaperInstructionAction.FlipPaper||step.afterState==null)return 0;
+        var target=step.afterState.ToModel();
+        if(target.Faces.Count==0)return 0;
+        float oldSimilarity=Shape(target,before,instruction.paperSize,liveSize,9);
+        float similarity=Shape(target,after,instruction.paperSize,liveSize,9);
+        float change=similarity-oldSimilarity;
+        // Only praise a meaningful improvement near the intended result.
+        if(similarity>=.90f&&change>=.025f)return 1;
+        // A clearly worse shape is a useful signal. Be silent for uncertain
+        // cases or improvements, even if an earlier step was imperfect.
+        if(similarity<=.72f&&change<=-.05f)return -1;
+        // Also detect a genuinely unrelated action from the correct start pose.
+        var prior=instruction.BeforeStep(index);
+        if(prior!=null&&similarity<=.65f&&change<=.01f&&
+            Shape(prior.ToModel(),before,instruction.paperSize,liveSize,9)>=.90f)return -1;
+        return 0;
     }
     public static bool TryEvaluate(PaperInstruction reference,PaperInstructionState live,float liveSize,out Result result)
     {

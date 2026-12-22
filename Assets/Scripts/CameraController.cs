@@ -36,6 +36,65 @@ public sealed class CameraController : MonoBehaviour
     private Vector3 paperPivotLocal;
     private MeshFilter paperMesh;
     private Camera viewCamera;
+    private bool resultActive,resultFraming;
+    private float resultFrameStarted,resultFrameDuration,resultDistanceMax;
+    private float defaultOrthoSize,resultFromOrtho,resultToOrtho;
+    private Vector3 resultFromPosition;
+    private Quaternion resultFromRotation;
+
+    // Present the REAL mesh, not a pre-made model. Keep the current viewing
+    // orientation and fit the transformed bounds to the clear left-hand
+    // portion of the screen (the grade card occupies the right).
+    public void BeginResultPresentation(float duration)
+    {
+        if(!target||!viewCamera||!paperMesh||!paperMesh.sharedMesh)return;
+        var bounds=paperMesh.sharedMesh.bounds;
+        var center=target.TransformPoint(bounds.center);
+        resultFromPosition=transform.position;resultFromRotation=transform.rotation;
+        resultFromOrtho=viewCamera.orthographicSize;
+        yaw=currentYaw;pitch=currentPitch;
+        var rotation=Quaternion.Euler(pitch,yaw,0f);
+        var inverse=Quaternion.Inverse(rotation);
+        Vector3 extent=Vector3.zero;
+        for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)for(int z=-1;z<=1;z+=2)
+        {
+            var local=bounds.center+Vector3.Scale(bounds.extents,new Vector3(x,y,z));
+            var relative=inverse*(target.TransformPoint(local)-center);
+            extent=Vector3.Max(extent,new Vector3(Mathf.Abs(relative.x),Mathf.Abs(relative.y),Mathf.Abs(relative.z)));
+        }
+        const float sidePan=.33f, usableHalfWidth=.54f, usableHalfHeight=.75f;
+        float aspect=Mathf.Max(.01f,viewCamera.aspect);
+        float tanV=Mathf.Max(.01f,Mathf.Tan(viewCamera.fieldOfView*.5f*Mathf.Deg2Rad));
+        float tanH=tanV*aspect;
+        // Conservative bound at the closest corner, including perspective
+        // parallax from the asymmetric framing. No paper transform changes.
+        float fit=extent.z+Mathf.Max((extent.x/tanH+sidePan*extent.z)/usableHalfWidth,
+            extent.y/(tanV*usableHalfHeight));
+        resultToOrtho=Mathf.Max(.10f,Mathf.Max(extent.x/(aspect*usableHalfWidth),extent.y/usableHalfHeight)*1.08f);
+        distance=viewCamera.orthographic?
+            Mathf.Max(minDistance,extent.z+viewCamera.nearClipPlane+.1f,currentDistance*.90f):
+            Mathf.Max(minDistance,fit*1.08f,extent.z+viewCamera.nearClipPlane+.1f);
+        resultDistanceMax=Mathf.Max(maxDistance,distance);
+        currentDistance=distance;
+        orbitCenter=center;keyboardPan=new Vector2(sidePan,0f);
+        rotatingPaper=false;blockedMiddle=true;
+        resultActive=true;resultFraming=true;
+        resultFrameStarted=Time.unscaledTime;resultFrameDuration=Mathf.Max(.05f,duration);
+    }
+    private void UpdateResultFraming()
+    {
+        float progress=Mathf.Clamp01((Time.unscaledTime-resultFrameStarted)/resultFrameDuration);
+        float eased=Mathf.SmoothStep(0f,1f,progress);
+        // Get the exact end pose using the same math as the interactive camera.
+        if(viewCamera.orthographic)viewCamera.orthographicSize=resultToOrtho;
+        ApplyPose();
+        Vector3 destination=transform.position;
+        Quaternion orientation=transform.rotation;
+        if(viewCamera.orthographic)viewCamera.orthographicSize=Mathf.Lerp(resultFromOrtho,resultToOrtho,eased);
+        transform.SetPositionAndRotation(Vector3.Lerp(resultFromPosition,destination,eased),
+            Quaternion.Slerp(resultFromRotation,orientation,eased));
+        if(progress>=1f)resultFraming=false;
+    }
 
     private bool HitsPaper(Vector2 cursor)
     {
@@ -85,6 +144,7 @@ public sealed class CameraController : MonoBehaviour
             defaultYaw = yaw;
             defaultPitch = pitch;
             defaultDistance = distance;
+            defaultOrthoSize=viewCamera.orthographicSize;
             defaultsCaptured = true;
         }
         currentYaw = yaw; currentPitch = pitch; currentDistance = distance;
@@ -93,11 +153,14 @@ public sealed class CameraController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if(instructionPlayer&&instructionPlayer.CurrentMode==PaperInstructionPlayer.Mode.Sleep&&instructionPlayer.UsesCanvas)return;
+        if(resultFraming){UpdateResultFraming();return;}
         var mouse = Mouse.current;
         var keyboard = Keyboard.current;
         bool resetting = keyboard != null && keyboard.rKey.wasPressedThisFrame;
         if (resetting)
         {
+            if(resultActive){BeginResultPresentation(.45f);return;}
             ResetView();
         }
         else if (mouse != null)
@@ -136,7 +199,7 @@ public sealed class CameraController : MonoBehaviour
                 }
             }
             float scroll = overUI ? 0f : mouse.scroll.ReadValue().y;
-            distance = Mathf.Clamp(distance * Mathf.Exp(-scroll / 120f * zoomSensitivity * zoomMultiplier), minDistance, maxDistance);
+            distance = Mathf.Clamp(distance * Mathf.Exp(-scroll / 120f * zoomSensitivity * zoomMultiplier), minDistance, resultActive?resultDistanceMax:maxDistance);
         }
         if (!resetting) UpdateKeyboardCamera(keyboard, mouse);
         float t = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
@@ -174,6 +237,8 @@ public sealed class CameraController : MonoBehaviour
     public void ResetView()
     {
         if (!defaultsCaptured) return;
+        if(resultActive&&viewCamera&&viewCamera.orthographic)viewCamera.orthographicSize=defaultOrthoSize;
+        resultActive=false;resultFraming=false;blockedMiddle=false;
         if (target) target.SetPositionAndRotation(defaultPaperPosition,defaultPaperRotation);
         orbitCenter=defaultPaperPosition;
         keyboardPan=Vector2.zero;

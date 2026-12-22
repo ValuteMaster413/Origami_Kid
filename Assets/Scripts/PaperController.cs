@@ -160,7 +160,7 @@ public sealed class PaperController : MonoBehaviour
             else marks=PaperCreases.Merge(marks,PaperCreases.OnAxis(preview,creaseOrigin,creaseAxis));
             latest=recipe;
         }
-        model=preview;topology=null;
+        model=preview;topology=null;FoldCommitVersion++;
         if(paperAudio)paperAudio.Commit(false);
         if(TryInstructionRecorder(out var recorder))RecordFoldInstruction(recorder);
     }
@@ -323,7 +323,7 @@ public sealed class PaperController : MonoBehaviour
         if(preview!=null&&latest!=null&&Mathf.Abs(lastValidAngle-latest.Angle)>.05f)
         {
             float previousAngle=latest.Angle;
-            SaveHistory();latest=latest.WithAngle(lastValidAngle);model=preview;topology=null;
+            SaveHistory();latest=latest.WithAngle(lastValidAngle);model=preview;topology=null;FoldCommitVersion++;
             if(paperAudio)paperAudio.Commit(Mathf.Abs(lastValidAngle)<Mathf.Abs(previousAngle));
             if(TryInstructionRecorder(out var recorder))
                 RecordLastAngleInstruction(recorder,previousAngle);
@@ -592,7 +592,7 @@ public sealed class PaperController : MonoBehaviour
             }
             else latest=fanSelected&&fan!=null?new LastFold{CornerMotion=fan,MotionIndex=fan.Active,Angle=fan.ActualDelta,Source=model,Hit=selected}:
                 ActiveHinge==null?null:new LastFold{Hinge=ActiveHinge,Angle=hingeValidAngle,Source=model,Hit=selected};
-            model=preview;topology=null;
+            model=preview;topology=null;FoldCommitVersion++;
             if(paperAudio)paperAudio.Commit(muzzleGesture||activeBase!=null||activePocket!=null||fanSelected?
                 RecordedVerticalDrag(mouseStart)>0:RecordedVerticalDrag(mouseStart)<0);
             if(TryInstructionRecorder(out var recorder))RecordHingeInstruction(recorder);
@@ -747,6 +747,9 @@ public sealed class PaperController : MonoBehaviour
     // Stage 19: author-mode observation of successful commits only.
     // No geometry or input behaviour changes in the normal player build.
     internal PaperModel InstructionModel=>model;
+    // Observation only: commits, not previews, undo, reset, or camera motion.
+    internal int FoldCommitVersion { get; private set; }
+    internal PaperModel BeforeLastCommit=>history.Count>0?history.Peek():null;
     internal Camera InstructionCamera=>viewCamera;
     internal bool InstructionBusy=>dragging||hingeDragging||editingLast;
     // Read-only values for the angle instruction. The solver's accepted

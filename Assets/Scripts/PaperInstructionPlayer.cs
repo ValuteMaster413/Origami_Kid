@@ -9,10 +9,219 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     [SerializeField] private bool showMenuOnStart=true;
     [SerializeField] private bool showGuide=true;
     [SerializeField] private bool logGradeBreakdown=false;
+    [Header("Story and title screen")]
+    [SerializeField] private bool showTitleScreen=true;
+    [SerializeField] private Sprite titleLogo;
+    [Tooltip("Optional light-letter logo used against the black bedtime screen.")]
+    [SerializeField] private Sprite bedtimeLogo;
+    [SerializeField, Range(-60f,60f)] private float titleLogoOffsetX=38f;
+    [SerializeField, Range(-100f,100f)] private float bedtimeLogoOffsetX=38f;
+    [SerializeField] private Sprite childPortrait;
+    [Tooltip("Optional environment root only. Do not assign the paper, camera, or their parent.")]
+    [SerializeField] private GameObject roomRoot;
+    [SerializeField, Range(0,1)] private float reactionChance=.40f;
+    [SerializeField, Min(3)] private float reactionCooldown=10f;
+    [SerializeField, Min(1)] private float reactionDuration=3f;
+    [Header("Ending")]
+    [SerializeField, Range(.5f,3f)] private float resultCameraDuration=1.5f;
+    [Tooltip("Optional room lamps to dim before the screen goes black. Original intensities are restored.")]
+    [SerializeField] private Light[] bedtimeLights=new Light[0];
+    [Header("Result drawings")]
+    [SerializeField] private bool showResultDrawings=true;
+    [SerializeField, Range(0,100)] private float drawingMinScore=70f;
+    [SerializeField, Range(0,1)] private float drawingMinShape=.80f;
+    [Tooltip("Optional opaque ink material. Leave empty to reuse the paper outline material.")]
+    [SerializeField] private Material resultInkMaterial;
+    private PaperResultInk resultInk;
     [Header("Interface")]
     [SerializeField, Range(.70f,1.10f)] private float uiScale=.88f;
-    internal enum Mode { Menu, Guided, Free, Result }
+    internal enum Mode { Menu, Guided, Free, Result, Title, Intro, Sleep }
     private Mode mode;
+    private float resultStarted,sleepStarted;
+    private Light[] dimmedLights;
+    private float[] originalLightIntensities;
+    internal float ResultReveal=>Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(resultCameraDuration*.50f,resultCameraDuration,Time.unscaledTime-resultStarted));
+    internal bool ResultButtonsReady=>Time.unscaledTime-resultStarted>=resultCameraDuration;
+    internal float SleepFade=>Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1.9f,3.2f,Time.unscaledTime-sleepStarted));
+    internal float SleepLogoAlpha=>Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(3.2f,3.65f,Time.unscaledTime-sleepStarted));
+    internal string EndingLine
+    {
+        get
+        {
+            switch(grade.Grade)
+            {
+                case "A":return "Wow! I actually made this!";
+                case "B":return "Not bad at all!";
+                case "C":return "I think my teacher will like it.";
+                case "D":return "A little crooked, but it'll do.";
+                case "E":return "Well... at least I tried.";
+                default:return "Hmm... maybe I should try again.";
+            }
+        }
+    }
+    private void StartResult()
+    {
+        mode=Mode.Result;resultStarted=Time.unscaledTime;
+        ResetReaction();
+        // Ink is optional presentation; a decoration failure must not
+        // interrupt scoring, the result screen, or the bedtime sequence.
+        try
+        {
+            resultInk?.Clear();
+            if(showResultDrawings&&grade.Score>=drawingMinScore&&grade.shape>=drawingMinShape)
+            {
+                if(resultInk==null)resultInk=new PaperResultInk();
+                resultInk.Show(paperRenderer,controller.InstructionModel,instruction.figure,resultInkMaterial);
+            }
+        }
+        catch(System.Exception ex)
+        {
+            resultInk?.Clear();
+            Debug.LogWarning("Result drawing: "+ex.Message,this);
+        }
+        var cam=controller.InstructionCamera;
+        if(cam)
+        {
+            var orbit=cam.GetComponent<CameraController>();
+            if(orbit)orbit.BeginResultPresentation(resultCameraDuration);
+        }
+    }
+#if UNITY_EDITOR
+    internal void EditorPreviewResultInk(PaperResultLayout customLayout)
+    {
+        if(mode!=Mode.Result||!instruction||!ResultButtonsReady)return;
+        try
+        {
+            resultInk?.Clear();
+            if(customLayout==null&&(!showResultDrawings||grade.Score<drawingMinScore||grade.shape<drawingMinShape))return;
+            if(resultInk==null)resultInk=new PaperResultInk();
+            resultInk.Show(paperRenderer,controller.InstructionModel,instruction.figure,resultInkMaterial,customLayout);
+        }
+        catch(System.Exception ex)
+        {
+            resultInk?.Clear();Debug.LogWarning("Result drawing editor: "+ex.Message,this);
+        }
+    }
+#endif
+    internal void GoToSleep()
+    {
+        if(mode!=Mode.Result||!ResultButtonsReady)return;
+        controller.Cancel();mode=Mode.Sleep;sleepStarted=Time.unscaledTime;
+        RestoreBedtimeLights();
+        if(bedtimeLights!=null)
+        {
+            dimmedLights=(Light[])bedtimeLights.Clone();
+            originalLightIntensities=new float[dimmedLights.Length];
+            for(int i=0;i<dimmedLights.Length;i++)
+                if(dimmedLights[i])originalLightIntensities[i]=dimmedLights[i].intensity;
+        }
+    }
+    private void TickEnding()
+    {
+        if(mode!=Mode.Sleep)return;
+        if(dimmedLights!=null)
+            for(int i=0;i<dimmedLights.Length;i++)
+                if(dimmedLights[i])dimmedLights[i].intensity=originalLightIntensities[i]*(1f-SleepFade);
+        if(Time.unscaledTime-sleepStarted<4.7f)return;
+        RestoreBedtimeLights();
+        if(showTitleScreen)OpenTitle();
+        else OpenMenu();
+    }
+    private void RestoreBedtimeLights()
+    {
+        if(dimmedLights!=null)
+            for(int i=0;i<dimmedLights.Length;i++)
+                if(dimmedLights[i])dimmedLights[i].intensity=originalLightIntensities[i];
+        dimmedLights=null;originalLightIntensities=null;
+    }
+    private const string VolumeKey="OrigamiKid.MasterVolume";
+    private const string IntroFirst="Oh, damn... It's already so late, and I still have to make something for origami class tomorrow!";
+    private const string IntroSecond="But what should I make?";
+    private static readonly string[] GoodLines={"Cool!","Nice!","Next step!"};
+    private static readonly string[] BadLines={"Oh, damn...","That doesn't look right.","I don't get it..."};
+    private readonly System.Random reactionRandom=new System.Random();
+    private int introIndex,observedCommit,lastGood=-1,lastBad=-1;
+    private float masterVolume=1f,reactionUntil,nextReaction;
+    private string reaction="";
+    private MeshRenderer paperSurface;
+    private bool initialPaperVisible,initialRoomActive;
+    internal Sprite TitleLogo=>titleLogo;
+    internal Sprite BedtimeLogo=>bedtimeLogo?bedtimeLogo:titleLogo;
+    internal float TitleLogoOffsetX=>titleLogoOffsetX;
+    internal float BedtimeLogoOffsetX=>bedtimeLogoOffsetX;
+    internal Sprite ChildPortrait=>childPortrait;
+    internal bool HasTitleScreen=>showTitleScreen;
+    internal bool LastIntroLine=>introIndex>=1;
+    internal string IntroLine=>LastIntroLine?IntroSecond:IntroFirst;
+    internal string ReactionLine=>Time.unscaledTime<reactionUntil?reaction:"";
+    internal float MasterVolume=>masterVolume;
+    internal void SetMasterVolume(float value)
+    {
+        masterVolume=Mathf.Clamp01(value);AudioListener.volume=masterVolume;
+        PlayerPrefs.SetFloat(VolumeKey,masterVolume);
+    }
+    internal void SaveVolume(){PlayerPrefs.Save();}
+    internal void StartStory()
+    {
+        if(mode!=Mode.Title)return;
+        controller.Cancel();ResetView();introIndex=0;mode=Mode.Intro;ApplyPresentation();
+    }
+    internal void ContinueStory()
+    {
+        if(mode!=Mode.Intro)return;
+        if(!LastIntroLine){introIndex++;return;}
+        mode=Mode.Menu;ApplyPresentation();
+    }
+    internal void OpenTitle()
+    {
+        if(!showTitleScreen)return;
+        controller.Cancel();RestoreBedtimeLights();ResetView();mode=Mode.Title;hint=false;controls=false;error="";
+        ResetReaction();ApplyPresentation();
+    }
+    private void ApplyPresentation()
+    {
+        bool active=Active;
+        bool story=mode==Mode.Title||mode==Mode.Intro;
+        bool paperVisible=initialPaperVisible&&(!active||!story);
+        if(paperSurface&&paperSurface.enabled!=paperVisible)paperSurface.enabled=paperVisible;
+        if(mode!=Mode.Result&&mode!=Mode.Sleep)resultInk?.Clear();
+        else resultInk?.SetVisible(active&&paperVisible);
+        if(roomRoot)
+        {
+            bool visible=active?mode!=Mode.Title:initialRoomActive;
+            if(roomRoot.activeSelf!=visible)roomRoot.SetActive(visible);
+        }
+    }
+    private void RestorePresentation()
+    {
+        if(paperSurface)paperSurface.enabled=initialPaperVisible;
+        if(roomRoot&&roomRoot.activeSelf!=initialRoomActive)roomRoot.SetActive(initialRoomActive);
+    }
+    private void ResetReaction()
+    {
+        reaction="";reactionUntil=0;nextReaction=Time.unscaledTime;
+        observedCommit=controller.FoldCommitVersion;lastGood=lastBad=-1;
+    }
+    private void ObserveCommit()
+    {
+        int committed=controller.FoldCommitVersion;
+        if(observedCommit==committed)return;
+        observedCommit=committed;
+        if(mode!=Mode.Guided||Step==null||Busy||(ui!=null&&ui.HasModal)||
+            Time.unscaledTime<nextReaction||reactionRandom.NextDouble()>=reactionChance)return;
+        int kind;
+        // A failed optional comparison must never affect the simulation.
+        try{kind=PaperAccuracy.ClassifyStep(instruction,index,controller.BeforeLastCommit,controller.InstructionModel,paperRenderer.PaperSize);}
+        catch(System.Exception){return;}
+        if(kind==0)return;
+        var lines=kind>0?GoodLines:BadLines;
+        int previous=kind>0?lastGood:lastBad;
+        int choice=reactionRandom.Next(lines.Length);
+        if(choice==previous)choice=(choice+1)%lines.Length;
+        if(kind>0)lastGood=choice;else lastBad=choice;
+        reaction=lines[choice];reactionUntil=Time.unscaledTime+reactionDuration;
+        nextReaction=Time.unscaledTime+Mathf.Max(reactionDuration,reactionCooldown);
+    }
     private PaperController controller;
     private PaperAudioController paperAudio;
     internal PaperAudioController AudioFeedback=>paperAudio;
@@ -31,7 +240,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     private bool legacyCaptured;
     private PaperInstructionStep Step=>instruction&&index>=0&&index<instruction.steps.Count?instruction.steps[index]:null;
     private bool Active=>isActiveAndEnabled&&!(recorder&&recorder.IsRecording);
-    internal bool LocksPaperInput=>Active&&(mode==Mode.Menu||mode==Mode.Result||(ui!=null&&ui.HasModal));
+    internal bool LocksPaperInput=>Active&&(mode==Mode.Menu||mode==Mode.Result||mode==Mode.Title||mode==Mode.Intro||mode==Mode.Sleep||(ui!=null&&ui.HasModal));
     internal Mode CurrentMode=>mode;
     internal bool UsesCanvas=>Active&&ui!=null;
     internal float UIScale=>Mathf.Clamp(uiScale,.70f,1.10f);
@@ -53,18 +262,22 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     internal void ToggleControls(){controls=!controls;}
     internal void NewSheet(){if(mode==Mode.Free&&!Busy)ResetSession(true);}
     internal void ResetView(){var cam=controller.InstructionCamera;if(cam){var orbit=cam.GetComponent<CameraController>();if(orbit)orbit.ResetView();}}
-    internal void Retry(){if(mode==Mode.Result)SetInstruction(instruction);}
+    internal void Retry(){if(mode==Mode.Result&&ResultButtonsReady)SetInstruction(instruction);}
     void Awake()
     {
         controller=GetComponent<PaperController>();paperRenderer=GetComponent<PaperRenderer>();
         recorder=GetComponent<PaperInstructionRecorder>();
         paperAudio=GetComponent<PaperAudioController>();
         color=paperRenderer.SelectedColor;legacyInstruction=instruction;
-        mode=showMenuOnStart||!Valid(instruction)?Mode.Menu:Mode.Guided;
+        mode=showMenuOnStart||!Valid(instruction)?(showTitleScreen?Mode.Title:Mode.Menu):Mode.Guided;
+        paperSurface=GetComponent<MeshRenderer>();initialPaperVisible=paperSurface&&paperSurface.enabled;
+        initialRoomActive=roomRoot&&roomRoot.activeSelf;
+        masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey,1f));AudioListener.volume=masterVolume;
     }
     void Start()
     {
         if(mode==Mode.Guided&&Valid(instruction))paperRenderer.SetColoredSideUp(instruction.coloredSideUp);
+        ApplyPresentation();ResetReaction();
         ui=new PaperGameUI(this);
         if(legacyCanvasToHide)
         {
@@ -77,10 +290,20 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     }
     void LateUpdate()
     {
-        if(ui!=null){ui.SetVisible(Active);SetLegacyVisible(!Active);if(Active)ui.Refresh();}
+        if(Active)TickEnding();
+        ApplyPresentation();
+#if UNITY_EDITOR
+        PaperResultInkAuthorWindow.Tick(this);
+#endif
+        if(ui!=null)
+        {
+            ui.SetVisible(Active);SetLegacyVisible(!Active);
+            if(Active){ObserveCommit();ui.Refresh();}
+            else observedCommit=controller.FoldCommitVersion;
+        }
     }
-    void OnDisable(){if(ui!=null)ui.SetVisible(false);SetLegacyVisible(true);}
-    void OnDestroy(){if(ui!=null)ui.Dispose();SetLegacyVisible(true);
+    void OnDisable(){resultInk?.SetVisible(false);if(ui!=null)ui.SetVisible(false);SetLegacyVisible(true);RestorePresentation();RestoreBedtimeLights();SaveVolume();}
+    void OnDestroy(){resultInk?.Dispose();if(ui!=null)ui.Dispose();SetLegacyVisible(true);RestorePresentation();RestoreBedtimeLights();
     }
     private void SetLegacyVisible(bool visible)
     {
@@ -106,14 +329,14 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     }
     void ResetSession(bool coloredSideUp)
     {
-        controller.Cancel();controller.ResetPaper();
+        resultInk?.Clear();controller.Cancel();controller.ResetPaper();
         paperRenderer.SetPaperColor(color);paperRenderer.SetColoredSideUp(coloredSideUp);
         if(controller.InstructionCamera)
         {
             var cameraController=controller.InstructionCamera.GetComponent<CameraController>();
             if(cameraController)cameraController.ResetView();
         }
-        index=0;hint=false;controls=false;error="";SessionId++;
+        index=0;hint=false;controls=false;error="";SessionId++;ResetReaction();ApplyPresentation();
         if(paperAudio)paperAudio.Play(PaperAudioController.Cue.NewSheet);
     }
     public void SetInstruction(PaperInstruction value)
@@ -127,7 +350,9 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
     }
     public void OpenMenu()
     {
-        controller.Cancel();mode=Mode.Menu;hint=false;controls=false;error="";
+        controller.Cancel();
+        if(mode==Mode.Result||mode==Mode.Sleep){RestoreBedtimeLights();ResetView();}
+        mode=Mode.Menu;hint=false;controls=false;error="";ResetReaction();ApplyPresentation();
     }
     public void Next(){if(Active&&mode==Mode.Guided&&Valid(instruction))index=Mathf.Min(index+1,instruction.steps.Count);hint=false;}
     public void Previous(){if(mode==Mode.Guided)index=Mathf.Max(0,index-1);hint=false;}
@@ -139,7 +364,7 @@ public sealed class PaperInstructionPlayer : MonoBehaviour
             if(!PaperAccuracy.TryEvaluate(instruction,controller.InstructionSnapshot(),paperRenderer.PaperSize,out grade))
             {error="Could not evaluate this instruction.";return;}
             if(logGradeBreakdown)Debug.Log($"Origami: {grade.Grade} ({grade.Score:F2})  crease={grade.crease:F3}, angles={grade.angle:F3}, shape={grade.shape:F3}, clean={grade.cleanliness:F3}",this);
-            controller.Cancel();mode=Mode.Result;error="";
+            controller.Cancel();StartResult();error="";
             if(paperAudio)paperAudio.Result(grade.Grade);
         }
         catch(System.Exception ex){error="Could not evaluate the paper.";Debug.LogError(ex.Message,this);}
